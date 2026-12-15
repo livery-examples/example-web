@@ -1,0 +1,11 @@
+{
+  "$once": [
+    "README.md",
+    "astro.config.mjs",
+    "docs/index.md",
+    "docs/nav.toml",
+    "package.json",
+    "src/pages/index.astro",
+    "tsconfig.json"
+  ]
+}

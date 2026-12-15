@@ -11,7 +11,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-authors = [{ name = "Willem Kokke", email = "willem@humain-studios.com" }]
+authors = [{ name = "Willem Kokke", email = "mail@willem.net" }]
 classifiers = [
     "Development Status :: 1 - Planning",
     "Programming Language :: Python :: 3",
@@ -20,6 +20,8 @@ classifiers = [
 [tool.uv]
 package = false
 default-groups = ["dev", "docs"]
+exclude-newer = "30d"
+exclude-newer-package = { "livery-extensions-astro" = false, "livery-extensions-cloudflare" = false, "livery-extensions-queue" = false, "livery-extensions-rumdl" = false, "livery-extensions-ssh" = false, "livery-extensions-typos" = false, "livery-extensions-workflow" = false, "livery-footman" = false, "livery-forge" = false, "livery-git" = false, "livery-lodge" = false, "livery-strongroom" = false, "livery-toolroom" = false, "livery-toolroom-env" = false, "livery-toolroom-registry" = false, "livery-workshop" = false }
 
 [tool.uv.workspace]
 # The members, explicitly: each is a package with a contract of its

@@ -4,7 +4,8 @@
 -->
 # example-web
 
-Astro static site example exercising astro, cloudflare, ssh, rumdl, typos, workflow, and queue extensions.
+Astro static site example exercising astro, cloudflare, ssh, rumdl,
+typos, workflow, and queue extensions.
 
 The rendered site lists each package's pages, API reference, and
 changelog in the navigation, with the workspace's releases derived

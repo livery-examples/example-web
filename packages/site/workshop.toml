@@ -1,0 +1,5 @@
+# Seeded from the astro-site preset at birth; this file is the
+# workspace's own. Edit it directly: nothing rewrites it.
+extensions = ["astro"]
+name = "example-site"
+description = "Astro static site exercised by example-web."
