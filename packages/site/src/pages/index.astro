@@ -1,4 +1,7 @@
 ---
+import Base from "../chrome/Base.astro";
+import Header from "../chrome/Header.astro";
+import Footer from "../chrome/Footer.astro";
 import "../styles/site.css";
 import {
   ALL_EXTENSIONS,
@@ -12,7 +15,6 @@ import {
 const title = "examples.livery.sh: Live example repositories";
 const description =
   "Four small, forge-agnostic example repositories exercising all 30 livery workshop extensions and all 8 package presets across GitHub, self-hosted Gitea, and local lodges.";
-const ogImage = "https://livery.sh/og-card.png";
 const pageData = JSON.stringify({
   org: GITHUB_ORG,
   extRequires: EXT_REQUIRES,
@@ -22,67 +24,8 @@ const pageData = JSON.stringify({
   orgConfigs: ORG_CONFIGS,
 });
 ---
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href="https://examples.livery.sh/" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="livery" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content="https://examples.livery.sh/" />
-    <meta property="og:image" content={ogImage} />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage} />
-    <script is:inline>
-      try {
-        const stored = localStorage.getItem("livery-theme");
-        if (stored === "light" || stored === "dark") {
-          document.documentElement.setAttribute("data-theme", stored);
-        }
-      } catch (_) {}
-    </script>
-  </head>
-  <body>
-    <header class="site-header">
-      <div class="container header-inner">
-        <a href="#top" class="brand">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="4" rx="1" stroke="currentColor" stroke-width="1.6" />
-            <rect x="3" y="10.5" width="14" height="3.5" rx="1" stroke="currentColor" stroke-width="1.6" opacity="0.75" />
-            <rect x="3" y="16.5" width="9" height="3.5" rx="1" fill="var(--accent)" />
-          </svg>
-          <span class="mono">livery</span>
-          <span class="mono muted" style="font-size: 0.78rem; font-weight: 400;">.sh / examples</span>
-        </a>
-
-        <nav class="nav-links" aria-label="Primary">
-          <a href="#repos">Repositories</a>
-          <a href="#history">History</a>
-          <a href="#coverage">Coverage</a>
-          <a href="#forge-agnostic">Forge-agnostic</a>
-        </nav>
-
-        <div class="header-actions">
-          <button id="theme-toggle" type="button" class="btn-ghost mono" aria-label="Toggle light and dark theme">
-            Theme
-          </button>
-          <a href="https://livery.sh/start/" class="btn-ghost">Start</a>
-          <a href="https://tools.livery.sh/" class="btn-ghost">Tools &#8599;</a>
-          <a href="https://docs.livery.sh/" class="btn-ghost">Docs &#8599;</a>
-        </div>
-      </div>
-    </header>
+<Base title={title} description={description} canonicalUrl="https://examples.livery.sh/">
+  <Header active="examples" />
 
     <section id="top" class="hero-band">
       <div class="hero-grid" aria-hidden="true"></div>
@@ -234,21 +177,11 @@ const pageData = JSON.stringify({
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="container footer-inner">
-        <div>
-          <div class="mono" style="font-weight:600; color:var(--fg); margin-bottom:0.2rem;">examples.livery.sh</div>
-          <div>Deployed from <span class="mono">livery-examples/example-web</span> &middot; MIT License</div>
-        </div>
-        <div class="footer-links">
-          <a href="https://livery.sh/">livery.sh</a>
-          <a href="https://livery.sh/start/">start (alpha)</a>
-          <a href="https://docs.livery.sh/">docs.livery.sh</a>
-          <a href="https://tools.livery.sh/">tools.livery.sh</a>
-          <a href={`https://github.com/${GITHUB_ORG}`}>github.com/{GITHUB_ORG}</a>
-        </div>
-      </div>
-    </footer>
+    <Footer
+      active="examples"
+      siteName="examples.livery.sh"
+      note="Deployed from livery-examples/example-web · MIT License"
+    />
 
     <!-- Modal for full workshop.toml inspection -->
     <div class="modal-backdrop" id="toml-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -317,29 +250,6 @@ const pageData = JSON.stringify({
       }
 
       type FeedSource = "loading" | "feed" | "gh-fallback" | "empty";
-
-      // Theme toggle (shared livery-theme key)
-      const rootEl = document.documentElement;
-      const themeBtn = document.getElementById("theme-toggle");
-      if (themeBtn) {
-        const currentTheme = (): "light" | "dark" => {
-          const attr = rootEl.getAttribute("data-theme");
-          if (attr === "light" || attr === "dark") return attr;
-          return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        };
-        const syncThemeBtn = () => {
-          themeBtn.textContent = currentTheme() === "dark" ? "Light" : "Dark";
-        };
-        syncThemeBtn();
-        themeBtn.addEventListener("click", () => {
-          const next = currentTheme() === "dark" ? "light" : "dark";
-          rootEl.setAttribute("data-theme", next);
-          try {
-            localStorage.setItem("livery-theme", next);
-          } catch (_) {}
-          syncThemeBtn();
-        });
-      }
 
       const catalogRoot = document.getElementById("examples-root");
       const catalog = JSON.parse(catalogRoot?.dataset.catalog || "{}") as {
@@ -1188,5 +1098,4 @@ const pageData = JSON.stringify({
       renderCompare();
       void hydrateLiveStatus();
     </script>
-  </body>
-</html>
+</Base>
