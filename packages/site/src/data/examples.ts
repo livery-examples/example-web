@@ -457,7 +457,7 @@ oidc = false
 
 [[defaults.registries.python]]
 store = "releases"`,
-  gitea: `# <org>/workshop-config/config.toml (Self-hosted Gitea, hostname redacted)
+  gitea: `# <owner>/workshop-config/config.toml (Self-hosted Gitea, hostname redacted)
 [enforced.forge]
 kind = "gitea"
 owner = "livery-examples"
