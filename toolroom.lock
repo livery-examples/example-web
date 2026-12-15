@@ -1,0 +1,57 @@
+schema = 1
+hosts = [
+  "macos-arm",
+  "macos-x64",
+  "linux-x64",
+  "linux-arm",
+  "windows-x64",
+  "windows-arm",
+]
+
+[tools.node]
+version = "26.14.0"
+source = "https://tools.livery.sh/"
+
+[tools.node.hosts]
+linux-arm = "sha256:831a9807f01153ffb37ecf46e3c43dabebb16d121d0b86c65aa80cbda1665ded"
+linux-x64 = "sha256:0c385b41d59458346e68a05161bca1ba3ebba3969592b319138d0d769dc69e30"
+macos-arm = "sha256:a14a3e158a33b8e796fdc25bb3bcfea9c47d904c784a15749571c9acf01ea28f"
+macos-x64 = "sha256:d0c03c17ef5df3404e6627aab0ce204068b728dfa2731b2eaa73232b8412eb5a"
+windows-arm = "sha256:849c8a0c83c7b14d4291272eb9446f22f89080e5467ebcb15a2d2c5b1bcc5e05"
+windows-x64 = "sha256:acf50e0fd5c30394e42b3c7c05d2bdae78b8659ff7adc788ea084f24c1caf8a1"
+
+[tools.rumdl]
+version = "0.4.1"
+on = ["macos-arm", "macos-x64", "linux-x64", "linux-arm", "windows-x64"]
+source = "https://tools.livery.sh/"
+
+[tools.rumdl.hosts]
+linux-arm = "sha256:9549353d7f7f6ff914188fdb1c28e3be80b140d64d2f2db98b54baa65b541caa"
+linux-x64 = "sha256:f8ae51ec3ab2bd97a4cdb6634d2a79e60622847660e13551336d0cf22f91438d"
+macos-arm = "sha256:5baa6f1c7a86c40ee1bf94976b74e5e10376345006560c0446c0c65b06db013f"
+macos-x64 = "sha256:d21a4dfb8806be89b3ff1b63b7c60afd395dda09a40c1477de3f2f5f3733af9d"
+windows-x64 = "sha256:2dce8a350fcd979678f7fcbb33007bf82312e86696d3a5944d51d2fc5e044959"
+
+[tools.typos]
+version = "1.53.0"
+source = "https://tools.livery.sh/"
+
+[tools.typos.hosts]
+linux-arm = "sha256:3f8256096e6aaa448a54f4683f972240b823ff787dd27cbbb208ed646114e4b9"
+linux-x64 = "sha256:6596f1412c39d567b7b254c1e6315b43fde1df11a096d1f95950a305b26cf02b"
+macos-arm = "sha256:0677af9a1a0be6f3fe1db0b8b67dcd22384e0e6c7dfadacf4ab9090cc007f1f5"
+macos-x64 = "sha256:7cce1252ddd1a98d1345a1f7056c8dd19b1e0c34e72864ec2cf88bc68791658d"
+windows-arm = "sha256:0e494812da0d020317aa9f02c85ea70a2a8577d58462e47deb9188e88b3a54f4"
+windows-x64 = "sha256:4e8e46246af76a29c30b604e448048a6ed1bb4fb03489f743ed0cbe575c9b1e0"
+
+[tools.uv]
+version = "0.13.12"
+source = "https://tools.livery.sh/"
+
+[tools.uv.hosts]
+linux-arm = "sha256:c9436c64b8412fd0e1a1e2ab75809e885be7d344b2d9eafce1fe806f2f48859b"
+linux-x64 = "sha256:24f8932d717646c4a932bf3d58865abd4df585f3f7a9a0f6a9ac5aebbdb287a6"
+macos-arm = "sha256:97bd439a4164a08e313a5a81a1f28ba69409f02f8e2746fb7a5345f584403784"
+macos-x64 = "sha256:29b331a9b63a94ba54a5ecc735e02551e92c95040641e192030ba7abe7405822"
+windows-arm = "sha256:b1f722aa9f1b66aeedc4e8a78e0a1ad6839687c33adcc32fc3df151210e0e138"
+windows-x64 = "sha256:c1cbed5bac4850922f051b49d76bf4eb85f6584d18d9931755e998b2cd77f0f6"
