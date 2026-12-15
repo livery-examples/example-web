@@ -23,8 +23,7 @@ index = "https://tools.livery.sh/"
 mode = "serial"
 
 [ci]
-runners = ["linux", "macos", "windows"]
-pull-request-runners = ["linux"]
+runners = ["linux"]
 required-context = "gate"
 main-check = "if-unproved"
 

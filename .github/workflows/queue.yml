@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
           token: ${{ secrets.FORGE_TOKEN || github.token }}
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
@@ -39,4 +40,4 @@ jobs:
           FORGE_TOKEN: ${{ secrets.FORGE_TOKEN || secrets.GITHUB_TOKEN }}
           GIT_COMMITTER_NAME: fm
           GIT_COMMITTER_EMAIL: fm@fm.invalid
-        run: uv run --isolated --no-project --with livery-extensions-queue==0.1.0 -- python -I -m livery.extensions.queue._entry
+        run: uv run --isolated --no-project --with livery-extensions-queue==0.2.0 -- python -I -m livery.extensions.queue._entry

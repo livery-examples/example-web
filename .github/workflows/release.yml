@@ -29,6 +29,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
+          filter: blob:none
       - name: Verify ref is on default branch
         shell: bash
         env:
@@ -79,6 +80,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
+          filter: blob:none
           token: ${{ secrets.FORGE_TOKEN || github.token }}
       - name: Verify ref is on default branch
         shell: bash
@@ -106,4 +108,4 @@ jobs:
           GIT_COMMITTER_NAME: fm
           GIT_COMMITTER_EMAIL: fm@fm.invalid
         shell: bash
-        run: if [ -n "${WORKSHOP_DRIVER:-}" ]; then uv run --isolated --no-project --with "livery-workshop==${WORKSHOP_DRIVER}" -- python -I -m livery.workshop._publish_entry; else uv run --isolated --no-project --with livery-workshop==0.16.1 -- python -I -m livery.workshop._publish_entry; fi
+        run: if [ -n "${WORKSHOP_DRIVER:-}" ]; then uv run --isolated --no-project --with "livery-workshop==${WORKSHOP_DRIVER}" -- python -I -m livery.workshop._publish_entry; else uv run --isolated --no-project --with livery-workshop==0.17.0 -- python -I -m livery.workshop._publish_entry; fi
