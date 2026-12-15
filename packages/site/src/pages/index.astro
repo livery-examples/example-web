@@ -1,5 +1,26 @@
 ---
-const title = "example-site";
+import "../styles/site.css";
+import {
+  ALL_EXTENSIONS,
+  EXT_REQUIRES,
+  GITHUB_ORG,
+  ORG_CONFIGS,
+  PRESETS_LIST,
+  REPOS,
+} from "../data/examples";
+
+const title = "examples.livery.sh: Live example repositories";
+const description =
+  "Four small, forge-agnostic example repositories exercising all 30 livery workshop extensions and all 8 package presets across GitHub, self-hosted Gitea, and local lodges.";
+const ogImage = "https://livery.sh/og-card.png";
+const pageData = JSON.stringify({
+  org: GITHUB_ORG,
+  extRequires: EXT_REQUIRES,
+  allExtensions: ALL_EXTENSIONS,
+  repos: REPOS,
+  presets: PRESETS_LIST,
+  orgConfigs: ORG_CONFIGS,
+});
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -7,11 +28,1165 @@ const title = "example-site";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href="https://examples.livery.sh/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="livery" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content="https://examples.livery.sh/" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <script is:inline>
+      try {
+        const stored = localStorage.getItem("livery-theme");
+        if (stored === "light" || stored === "dark") {
+          document.documentElement.setAttribute("data-theme", stored);
+        }
+      } catch (_) {}
+    </script>
   </head>
   <body>
-    <main>
-      <h1>{title}</h1>
-      <p>example-site: a package of the example-web workspace.</p>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="4" rx="1" stroke="currentColor" stroke-width="1.6" />
+            <rect x="3" y="10.5" width="14" height="3.5" rx="1" stroke="currentColor" stroke-width="1.6" opacity="0.75" />
+            <rect x="3" y="16.5" width="9" height="3.5" rx="1" fill="var(--accent)" />
+          </svg>
+          <span class="mono">livery</span>
+          <span class="mono muted" style="font-size: 0.78rem; font-weight: 400;">.sh / examples</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#repos">Repositories</a>
+          <a href="#history">History</a>
+          <a href="#coverage">Coverage</a>
+          <a href="#forge-agnostic">Forge-agnostic</a>
+        </nav>
+
+        <div class="header-actions">
+          <button id="theme-toggle" type="button" class="btn-ghost mono" aria-label="Toggle light and dark theme">
+            Theme
+          </button>
+          <a href="https://livery.sh/start/" class="btn-ghost">Start</a>
+          <a href="https://tools.livery.sh/" class="btn-ghost">Tools &#8599;</a>
+          <a href="https://docs.livery.sh/" class="btn-ghost">Docs &#8599;</a>
+        </div>
+      </div>
+    </header>
+
+    <section id="top" class="hero-band">
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-top-row">
+          <div class="status-pill mono" id="hero-status-pill">
+            <span class="dot muted"></span>
+            <span>Checking live repository status...</span>
+          </div>
+        </div>
+
+        <h1>Live example repositories</h1>
+        <p class="hero-sub">
+          Four small, forge-agnostic repositories exercising all <strong>30 workshop extensions</strong> and all <strong>8 package presets</strong>. Each repository keeps the same committed <span class="mono">workshop.toml</span> across GitHub, self-hosted Gitea, and local lodges.
+        </p>
+
+        <div class="kpi-strip mono" id="kpi-strip">
+          <div class="kpi-chip"><strong>4</strong><span class="muted">repositories</span></div>
+          <div class="kpi-chip"><strong>30 / 30</strong><span class="muted">extensions</span></div>
+          <div class="kpi-chip"><strong>8 / 8</strong><span class="muted">presets</span></div>
+          <div class="kpi-chip"><strong>30d</strong><span class="muted">cooldown (livery-* exempt)</span></div>
+        </div>
+      </div>
+    </section>
+
+    <main id="examples-root" data-catalog={pageData}>
+      <!-- SECTION 1: REPOSITORIES -->
+      <section id="repos" class="band section-pad">
+        <div class="container">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">01 &middot; Repositories</div>
+              <h2>Browse all four working workspaces</h2>
+              <p>Filter by extension, package preset, or feature. Open any <span class="mono">workshop.toml</span> or spin up a disposable local copy with <span class="mono">fm lodge.create</span>.</p>
+            </div>
+            <a href={`https://github.com/${GITHUB_ORG}`} class="btn-ghost mono">github.com/{GITHUB_ORG} &#8599;</a>
+          </div>
+
+          <div class="filter-bar">
+            <input id="repo-search" class="search-input mono" type="search" placeholder="Filter by extension, preset, or feature (e.g. nanobind, coverage, queue)..." />
+            <div class="quick-chips" id="quick-chips"></div>
+          </div>
+
+          <div class="repo-grid" id="repo-grid"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: REGRESSION HISTORY -->
+      <section id="history" class="band section-pad">
+        <div class="container">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">02 &middot; Canary &amp; Regression History</div>
+              <h2>Continuous verification across forges</h2>
+              <p>Scheduled canary runs update <span class="mono">livery-*</span> immediately, run full CI and release waves, and append one history row per run. Internal self-hosted forge URLs are redacted.</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+              <div class="seg-group mono" role="group" aria-label="Time window">
+                <button type="button" class="seg-btn" data-window="30" aria-pressed="true">30d</button>
+                <button type="button" class="seg-btn" data-window="90" aria-pressed="false">90d</button>
+              </div>
+              <div class="seg-group mono" role="group" aria-label="Forge filter">
+                <button type="button" class="seg-btn" data-forge-filter="all" aria-pressed="true">All forges</button>
+                <button type="button" class="seg-btn" data-forge-filter="github" aria-pressed="false">GitHub</button>
+                <button type="button" class="seg-btn" data-forge-filter="gitea" aria-pressed="false">Gitea</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="history-panel" id="history-panel">
+            <div class="empty-notice">Loading status history...</div>
+          </div>
+          <div class="events-table-wrap" id="events-table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: COVERAGE MATRIX -->
+      <section id="coverage" class="band section-pad">
+        <div class="container">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">03 &middot; Coverage Matrix</div>
+              <h2>30 / 30 extensions and 8 / 8 package presets</h2>
+              <p>Click any row to filter the repository cards above. Implied extensions (such as <span class="mono">conan</span> via <span class="mono">nanobind</span>) are marked explicitly.</p>
+            </div>
+            <div class="seg-group mono" role="group" aria-label="Matrix view">
+              <button type="button" class="seg-btn" data-matrix="extensions" aria-pressed="true">30 Extensions</button>
+              <button type="button" class="seg-btn" data-matrix="presets" aria-pressed="false">8 Presets</button>
+            </div>
+          </div>
+
+          <div class="events-table-wrap" id="matrix-wrap"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: FORGE-AGNOSTIC CONFIG -->
+      <section id="forge-agnostic" class="band section-pad">
+        <div class="container">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">04 &middot; Zero Forge Lock-In</div>
+              <h2>One <span class="mono">workshop.toml</span>, every forge</h2>
+              <p>Committed repository configs carry no runner labels, internal URLs, or secrets. Organisation defaults come from <span class="mono">&lt;org&gt;/workshop-config</span> resolved relative to the git remote.</p>
+            </div>
+          </div>
+
+          <div class="compare-grid">
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="mono" style="font-size:0.8rem; font-weight:600;">Repository workshop.toml</span>
+                <select id="compare-repo-select" class="btn-ghost mono" style="padding:0.25rem 0.5rem;">
+                  <option value="example-python">example-python</option>
+                  <option value="example-native">example-native</option>
+                  <option value="example-web">example-web</option>
+                  <option value="example-extension">example-extension</option>
+                </select>
+              </div>
+              <div class="code-pane"><pre id="compare-repo-code"></pre></div>
+            </div>
+
+            <div class="code-card">
+              <div class="code-card-head">
+                <span class="mono" style="font-size:0.8rem; font-weight:600;">Inherited &lt;org&gt;/workshop-config</span>
+                <div class="seg-group mono">
+                  <button type="button" class="seg-btn" data-org-cfg="github" aria-pressed="true">GitHub</button>
+                  <button type="button" class="seg-btn" data-org-cfg="gitea" aria-pressed="false">Gitea</button>
+                  <button type="button" class="seg-btn" data-org-cfg="lodge" aria-pressed="false">Local lodge</button>
+                </div>
+              </div>
+              <div class="code-pane"><pre id="compare-org-code"></pre></div>
+            </div>
+          </div>
+
+          <div class="callout-grid">
+            <div class="callout-card">
+              <h3>30-day supply-chain cooldown</h3>
+              <p>One <span class="mono">[dependencies] exclude-newer = "30d"</span> setting governs <span class="mono">toolroom</span>, <span class="mono">uv</span>, and <span class="mono">astro</span>/npm, while <span class="mono">exclude-newer-allow = ["livery-*"]</span> tests fresh <span class="mono">livery</span> releases right away.</p>
+            </div>
+            <div class="callout-card">
+              <h3>Bounded release retention</h3>
+              <p>Scheduled canary runs keep git history intact and prune older release archives with <span class="mono">--keep-releases=5</span> so long-running example repos never accumulate unbounded artifacts.</p>
+            </div>
+            <div class="callout-card">
+              <h3>This site is <span class="mono">example-web</span></h3>
+              <p>On GitHub, <span class="mono">livery-examples/example-web</span> deploys to <span class="mono">examples.livery.sh</span>. On self-hosted Gitea, the same commit deploys over SSH. In a local lodge, deploys land in the lodge preview server: run <span class="mono">fm lodge.open try-web --preview</span> to view it.</p>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <div class="mono" style="font-weight:600; color:var(--fg); margin-bottom:0.2rem;">examples.livery.sh</div>
+          <div>Deployed from <span class="mono">livery-examples/example-web</span> &middot; MIT License</div>
+        </div>
+        <div class="footer-links">
+          <a href="https://livery.sh/">livery.sh</a>
+          <a href="https://livery.sh/start/">start (alpha)</a>
+          <a href="https://docs.livery.sh/">docs.livery.sh</a>
+          <a href="https://tools.livery.sh/">tools.livery.sh</a>
+          <a href={`https://github.com/${GITHUB_ORG}`}>github.com/{GITHUB_ORG}</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Modal for full workshop.toml inspection -->
+    <div class="modal-backdrop" id="toml-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-box">
+        <div class="modal-head">
+          <div class="mono" id="modal-title" style="font-weight:650; font-size:0.9rem;"></div>
+          <div style="display:flex; gap:0.4rem;">
+            <button type="button" class="btn-ghost mono" id="modal-copy">Copy</button>
+            <button type="button" class="btn-ghost mono" id="modal-close">Close</button>
+          </div>
+        </div>
+        <div class="modal-body"><pre id="modal-code"></pre></div>
+      </div>
+    </div>
+
+    <script>
+      interface ExamplePackage {
+        name: string;
+        preset: string;
+        note?: string;
+      }
+
+      interface ExampleRepoRaw {
+        id: string;
+        short: string;
+        description: string;
+        packages: ExamplePackage[];
+        listedExtensions: string[];
+        highlights: string[];
+        liveUrl: string | null;
+        liveLabel: string | null;
+        workshopToml: string;
+      }
+
+      interface ExampleRepo extends ExampleRepoRaw {
+        directExt: Set<string>;
+        impliedBy: Map<string, string>;
+        allExt: Set<string>;
+      }
+
+      interface PresetInfo {
+        id: string;
+        desc: string;
+        doc: string;
+      }
+
+      interface HistoryRow {
+        ts: string;
+        day: string;
+        forge: "github" | "gitea";
+        repo: string;
+        workshop: string;
+        ci: "pass" | "fail" | "running" | "skipped";
+        release: "pass" | "fail" | "running" | "skipped";
+        duration_s: number | null;
+        failed_job: string | null;
+        url: string | null;
+        release_version?: string | null;
+      }
+
+      interface LatestSnapshot {
+        updated_at?: string;
+        workshop?: string;
+        releases?: Record<string, string>;
+        rows?: HistoryRow[];
+      }
+
+      type FeedSource = "loading" | "feed" | "gh-fallback" | "empty";
+
+      // Theme toggle (shared livery-theme key)
+      const rootEl = document.documentElement;
+      const themeBtn = document.getElementById("theme-toggle");
+      if (themeBtn) {
+        const currentTheme = (): "light" | "dark" => {
+          const attr = rootEl.getAttribute("data-theme");
+          if (attr === "light" || attr === "dark") return attr;
+          return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        };
+        const syncThemeBtn = () => {
+          themeBtn.textContent = currentTheme() === "dark" ? "Light" : "Dark";
+        };
+        syncThemeBtn();
+        themeBtn.addEventListener("click", () => {
+          const next = currentTheme() === "dark" ? "light" : "dark";
+          rootEl.setAttribute("data-theme", next);
+          try {
+            localStorage.setItem("livery-theme", next);
+          } catch (_) {}
+          syncThemeBtn();
+        });
+      }
+
+      const catalogRoot = document.getElementById("examples-root");
+      const catalog = JSON.parse(catalogRoot?.dataset.catalog || "{}") as {
+        org: string;
+        extRequires: Record<string, string[]>;
+        allExtensions: string[];
+        repos: ExampleRepoRaw[];
+        presets: PresetInfo[];
+        orgConfigs: Record<"github" | "gitea" | "lodge", string>;
+      };
+
+      const ORG = catalog.org;
+      const EXT_REQUIRES = catalog.extRequires;
+      const ALL_EXTENSIONS = catalog.allExtensions;
+      const PRESETS_LIST = catalog.presets;
+      const ORG_CONFIGS = catalog.orgConfigs;
+
+      function expandExtensions(listed: string[]): {
+        direct: Set<string>;
+        impliedBy: Map<string, string>;
+        all: Set<string>;
+      } {
+        const direct = new Set(listed);
+        const impliedBy = new Map<string, string>();
+        const queue = [...listed];
+        const all = new Set(listed);
+        while (queue.length) {
+          const cur = queue.shift()!;
+          for (const dep of EXT_REQUIRES[cur] || []) {
+            if (!direct.has(dep) && !impliedBy.has(dep)) impliedBy.set(dep, cur);
+            if (!all.has(dep)) {
+              all.add(dep);
+              queue.push(dep);
+            }
+          }
+        }
+        return { direct, impliedBy, all };
+      }
+
+      const REPOS: ExampleRepo[] = catalog.repos.map((r) => {
+        const info = expandExtensions(r.listedExtensions);
+        return { ...r, directExt: info.direct, impliedBy: info.impliedBy, allExt: info.all };
+      });
+
+      const state = {
+        feedSource: "loading" as FeedSource,
+        latestMap: new Map<string, HistoryRow>(),
+        historyRows: [] as HistoryRow[],
+        workshopVersion: "" as string,
+        updatedAt: "" as string,
+        releases: {} as Record<string, string>,
+        query: "",
+        windowDays: 30,
+        forgeFilter: "all" as "all" | "github" | "gitea",
+        matrixTab: "extensions" as "extensions" | "presets",
+        compareRepo: "example-python",
+        orgCfg: "github" as "github" | "gitea" | "lodge",
+        activeRow: null as HistoryRow | null,
+      };
+
+      function esc(s: unknown): string {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function safeExternalUrl(url: unknown): string | null {
+        if (typeof url !== "string") return null;
+        const trimmed = url.trim();
+        if (!trimmed.startsWith("https://")) return null;
+        return trimmed;
+      }
+
+      function highlightToml(text: string): string {
+        return text
+          .split("\n")
+          .map((line) => {
+            const safe = esc(line);
+            if (/^\s*#/.test(line)) return `<span class="tok-comment">${safe}</span>`;
+            if (/^\s*\[.*\]\s*$/.test(line)) return `<span class="tok-section">${safe}</span>`;
+            return safe
+              .replace(/^(\s*[a-zA-Z0-9_-]+)(\s*=)/, '<span class="tok-key">$1</span>$2')
+              .replace(/(&quot;[^&]*&quot;)/g, '<span class="tok-str">$1</span>')
+              .replace(/\b(true|false|\d+)\b/g, '<span class="tok-num">$1</span>');
+          })
+          .join("\n");
+      }
+
+      function fmtDur(sec: number | null | undefined): string {
+        if (sec === null || sec === undefined || Number.isNaN(sec)) return "--";
+        const whole = Math.max(0, Math.round(sec));
+        const m = Math.floor(whole / 60);
+        const s = whole % 60;
+        return m > 0 ? `${m}m ${String(s).padStart(2, "0")}s` : `${s}s`;
+      }
+
+      function fmtUtcShort(iso: string): string {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return iso;
+        return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`;
+      }
+
+      function copyText(text: string, btn: HTMLElement): void {
+        navigator.clipboard
+          ?.writeText(text)
+          .then(() => {
+            const orig = btn.textContent;
+            btn.textContent = "Copied";
+            window.setTimeout(() => {
+              btn.textContent = orig;
+            }, 1200);
+          })
+          .catch(() => {});
+      }
+
+      function normalizeRow(raw: Record<string, unknown>): HistoryRow | null {
+        const repo = typeof raw.repo === "string" ? raw.repo : "";
+        const forge = raw.forge === "github" || raw.forge === "gitea" ? raw.forge : null;
+        const ts = typeof raw.ts === "string" ? raw.ts : "";
+        if (!repo || !forge || !ts) return null;
+        const normStatus = (v: unknown): HistoryRow["ci"] =>
+          v === "pass" || v === "fail" || v === "running" || v === "skipped" ? v : "skipped";
+        return {
+          ts,
+          day: ts.slice(0, 10),
+          forge,
+          repo,
+          workshop: typeof raw.workshop === "string" ? raw.workshop : "",
+          ci: normStatus(raw.ci),
+          release: normStatus(raw.release),
+          duration_s: typeof raw.duration_s === "number" ? raw.duration_s : null,
+          failed_job: typeof raw.failed_job === "string" && raw.failed_job ? raw.failed_job : null,
+          url: forge === "github" ? safeExternalUrl(raw.url) : null,
+          release_version: typeof raw.release_version === "string" ? raw.release_version : null,
+        };
+      }
+
+      function getLatestRow(repoId: string, forge: "github" | "gitea"): HistoryRow | null {
+        return state.latestMap.get(`${repoId}:${forge}`) || null;
+      }
+
+      function renderHero(): void {
+        const pill = document.getElementById("hero-status-pill");
+        const kpi = document.getElementById("kpi-strip");
+        if (!pill || !kpi) return;
+
+        if (state.feedSource === "loading") {
+          pill.innerHTML = `<span class="dot muted"></span><span>Checking live repository status...</span>`;
+        } else if (state.feedSource === "feed") {
+          const latestRows = [...state.latestMap.values()];
+          const failing = latestRows.filter((r) => r.ci === "fail" || r.release === "fail");
+          const reposPassing = REPOS.filter((repo) => {
+            const rows = (["github", "gitea"] as const)
+              .map((f) => getLatestRow(repo.id, f))
+              .filter((r): r is HistoryRow => r !== null);
+            return rows.length > 0 && rows.every((r) => r.ci === "pass" && r.release !== "fail");
+          }).length;
+          const dotCls = failing.length > 0 ? "err" : "ok";
+          const updated = state.updatedAt ? ` &middot; updated ${esc(fmtUtcShort(state.updatedAt))}` : "";
+          pill.innerHTML = `<span class="dot ${dotCls}"></span><span>${reposPassing} / ${REPOS.length} repositories passing across GitHub &amp; self-hosted Gitea</span><span class="muted">${updated}</span>`;
+        } else if (state.feedSource === "gh-fallback") {
+          const ghRows = REPOS.map((r) => getLatestRow(r.id, "github")).filter((r): r is HistoryRow => r !== null);
+          const passing = ghRows.filter((r) => r.ci === "pass").length;
+          const failing = ghRows.filter((r) => r.ci === "fail").length;
+          const dotCls = failing > 0 ? "err" : passing > 0 ? "ok" : "warn";
+          pill.innerHTML = `<span class="dot ${dotCls}"></span><span>${passing} / ${ghRows.length} passing on GitHub (live API bridge)</span><span class="muted">&middot; multi-forge history feed pending</span>`;
+        } else {
+          pill.innerHTML = `<span class="dot warn"></span><span>Awaiting first scheduled canary run</span><span class="muted">&middot; static catalog ready</span>`;
+        }
+
+        const wsChip =
+          state.feedSource === "feed" && state.workshopVersion
+            ? `<div class="kpi-chip"><span>livery-workshop</span><strong>${esc(state.workshopVersion)}</strong></div>`
+            : state.feedSource === "gh-fallback"
+              ? `<div class="kpi-chip"><span>Status</span><strong>GitHub API bridge</strong></div>`
+              : "";
+
+        kpi.innerHTML = `
+          <div class="kpi-chip"><strong>4</strong><span class="muted">repositories</span></div>
+          <div class="kpi-chip"><strong>30 / 30</strong><span class="muted">extensions</span></div>
+          <div class="kpi-chip"><strong>8 / 8</strong><span class="muted">presets</span></div>
+          ${wsChip}
+          <div class="kpi-chip"><strong>30d</strong><span class="muted">cooldown (livery-* exempt)</span></div>
+        `;
+      }
+
+      function repoMatches(repo: ExampleRepo, q: string): boolean {
+        if (!q) return true;
+        const needle = q.toLowerCase();
+        if (repo.id.toLowerCase().includes(needle)) return true;
+        if (repo.description.toLowerCase().includes(needle)) return true;
+        if ([...repo.allExt].some((e) => e.toLowerCase().includes(needle))) return true;
+        if (repo.packages.some((p) => p.name.toLowerCase().includes(needle) || p.preset.toLowerCase().includes(needle))) {
+          return true;
+        }
+        if (repo.highlights.some((h) => h.toLowerCase().includes(needle))) return true;
+        return false;
+      }
+
+      function renderQuickChips(): void {
+        const chips = [
+          "nanobind",
+          "scikit-build-core",
+          "astro",
+          "cloudflare",
+          "coverage",
+          "queue",
+          "lfs",
+          "agents",
+          "acme.spdx.headers",
+        ];
+        const el = document.getElementById("quick-chips");
+        if (!el) return;
+        el.innerHTML =
+          chips
+            .map(
+              (c) =>
+                `<button type="button" class="chip-btn" data-qchip="${esc(c)}" aria-pressed="${state.query.toLowerCase() === c.toLowerCase()}">${esc(c)}</button>`,
+            )
+            .join("") + (state.query ? `<button type="button" class="chip-btn" data-qchip="">Clear</button>` : "");
+
+        el.querySelectorAll<HTMLButtonElement>("[data-qchip]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const val = b.dataset.qchip || "";
+            state.query = state.query.toLowerCase() === val.toLowerCase() ? "" : val;
+            const searchEl = document.getElementById("repo-search") as HTMLInputElement | null;
+            if (searchEl) searchEl.value = state.query;
+            renderRepos();
+            renderQuickChips();
+          });
+        });
+      }
+
+      function renderRepos(): void {
+        const grid = document.getElementById("repo-grid");
+        if (!grid) return;
+        const q = state.query.trim().toLowerCase();
+
+        grid.innerHTML = REPOS.map((repo) => {
+          const matches = repoMatches(repo, q);
+          const ghRow = getLatestRow(repo.id, "github");
+          const gtRow = getLatestRow(repo.id, "gitea");
+          const lodgeCmd = `fm lodge.create https://github.com/${ORG}/${repo.id} --name=try-${repo.short} --into=/tmp/try-${repo.short} --runners='host*2'`;
+
+          const badgeHtml = (label: string, row: HistoryRow | null, showLink: boolean): string => {
+            if (!row) {
+              return `<span class="forge-badge"><span class="dot muted"></span><span>${label}: pending</span></span>`;
+            }
+            const isRunning = row.ci === "running";
+            const ok = !isRunning && row.ci === "pass" && row.release !== "fail";
+            const cls = isRunning ? "warn" : ok ? "ok" : "err";
+            const statusWord = isRunning ? "running" : ok ? "passing" : "failing";
+            const dur = row.duration_s !== null ? ` &middot; ${fmtDur(row.duration_s)}` : "";
+            const inner = `<span class="dot ${cls}"></span><span>${label}: ${statusWord}${dur}</span>`;
+            return showLink && row.url
+              ? `<a href="${esc(row.url)}" class="forge-badge ${cls}">${inner} &#8599;</a>`
+              : `<span class="forge-badge ${cls}">${inner}</span>`;
+          };
+
+          const relVer = state.releases[repo.id] || ghRow?.release_version || gtRow?.release_version || "";
+          const relTag = relVer ? `<span class="forge-badge">${esc(relVer)}</span>` : "";
+          const allSorted = [...repo.allExt].sort((a, b) => a.localeCompare(b));
+
+          return `
+            <article class="repo-card ${q ? (matches ? "is-highlighted" : "is-dimmed") : ""}">
+              <div>
+                <div class="repo-head">
+                  <div class="repo-name">
+                    <span>${esc(repo.id)}</span>
+                    ${relTag}
+                  </div>
+                  <div class="forge-badges">
+                    ${badgeHtml("GitHub", ghRow, true)}
+                    ${badgeHtml("Gitea", gtRow, false)}
+                  </div>
+                </div>
+                <p class="repo-desc">${esc(repo.description)}</p>
+              </div>
+
+              <div>
+                <div class="sub-block-lbl">Packages &amp; presets (${repo.packages.length})</div>
+                <div class="pkg-list">
+                  ${repo.packages
+                    .map(
+                      (p) => `
+                    <span class="pkg-pill mono">
+                      <strong>${esc(p.name)}</strong>
+                      <span class="preset-tag">${esc(p.preset)}${p.note ? " " + esc(p.note) : ""}</span>
+                    </span>
+                  `,
+                    )
+                    .join("")}
+                </div>
+              </div>
+
+              <div>
+                <div class="sub-block-lbl">Extensions exercised (${allSorted.length})</div>
+                <div class="ext-list">
+                  ${allSorted
+                    .map((ext) => {
+                      const isMatch = Boolean(q && ext.toLowerCase().includes(q));
+                      const imp = repo.impliedBy.get(ext);
+                      const isCustom = !ALL_EXTENSIONS.includes(ext);
+                      return `<button type="button" class="ext-pill ${isMatch ? "is-match" : ""} ${isCustom ? "is-custom" : ""}" data-pick-ext="${esc(ext)}" title="${imp ? `Implied via ${imp}` : isCustom ? "Self-hosted custom extension" : "Listed in workshop.toml"}">${esc(ext)}${imp ? "*" : ""}</button>`;
+                    })
+                    .join("")}
+                </div>
+              </div>
+
+              <div class="lodge-box">
+                <div class="lodge-head mono">
+                  <span>Try locally in a disposable lodge</span>
+                  <button type="button" class="btn-copy-dark" data-copy="${esc(lodgeCmd)}">Copy</button>
+                </div>
+                <pre class="lodge-cmd">${esc(lodgeCmd)}</pre>
+              </div>
+
+              <div class="repo-actions">
+                <div class="repo-links">
+                  <button type="button" class="btn-ghost mono" data-open-toml="${esc(repo.id)}">Inspect workshop.toml</button>
+                  <a href="https://github.com/${ORG}/${repo.id}" class="btn-ghost">GitHub &#8599;</a>
+                  ${repo.liveUrl ? `<a href="${esc(repo.liveUrl)}" class="btn-ghost">${esc(repo.liveLabel)} &#8599;</a>` : ""}
+                </div>
+                <span class="mono muted" style="font-size:0.7rem;">${esc(repo.highlights.slice(0, 2).join(" · "))}</span>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        grid.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) => {
+          b.addEventListener("click", () => copyText(b.dataset.copy || "", b));
+        });
+        grid.querySelectorAll<HTMLButtonElement>("[data-open-toml]").forEach((b) => {
+          b.addEventListener("click", () => {
+            if (b.dataset.openToml) openTomlModal(b.dataset.openToml);
+          });
+        });
+        grid.querySelectorAll<HTMLButtonElement>("[data-pick-ext]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const val = b.dataset.pickExt || "";
+            state.query = state.query.toLowerCase() === val.toLowerCase() ? "" : val;
+            const searchEl = document.getElementById("repo-search") as HTMLInputElement | null;
+            if (searchEl) searchEl.value = state.query;
+            renderRepos();
+            renderQuickChips();
+          });
+        });
+      }
+
+      function renderHistory(): void {
+        const panel = document.getElementById("history-panel");
+        const tableWrap = document.getElementById("events-table-wrap");
+        if (!panel || !tableWrap) return;
+
+        if (state.feedSource === "loading") {
+          panel.innerHTML = `<div class="empty-notice">Loading status history...</div>`;
+          tableWrap.innerHTML = "";
+          return;
+        }
+
+        if (state.historyRows.length === 0) {
+          const msg =
+            state.feedSource === "gh-fallback"
+              ? "Live GitHub status badges above are loaded via the public GitHub Actions API. The 30/90-day multi-forge timeline (covering both GitHub and self-hosted Gitea) appears here automatically once <span class=\"mono\">/status/history.jsonl</span> is published."
+              : "No history rows published yet. Once scheduled canary runs publish <span class=\"mono\">/status/latest.json</span> and <span class=\"mono\">/status/history.jsonl</span>, the 30/90-day regression timeline for GitHub and self-hosted Gitea appears here automatically.";
+          panel.innerHTML = `<div class="empty-notice">${msg}</div>`;
+          tableWrap.innerHTML = "";
+          return;
+        }
+
+        const forges: Array<"github" | "gitea"> = state.forgeFilter === "all" ? ["github", "gitea"] : [state.forgeFilter];
+        const days = state.windowDays;
+        const rowsByPair = new Map<string, HistoryRow[]>();
+        for (const repo of REPOS) {
+          for (const forge of forges) {
+            const pairRows = state.historyRows
+              .filter((r) => r.repo === repo.id && r.forge === forge)
+              .slice(-days);
+            if (pairRows.length > 0) {
+              rowsByPair.set(`${repo.id}:${forge}`, pairRows);
+            }
+          }
+        }
+
+        const cur = state.activeRow || state.historyRows[state.historyRows.length - 1];
+        const curOk = cur.ci === "pass" && cur.release !== "fail";
+        const inspectHtml = `
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.65rem;">
+            <span class="dot ${curOk ? "ok" : "err"}"></span>
+            <strong class="mono">${esc(cur.repo)}</strong>
+            <span class="muted mono">${cur.forge === "github" ? "GitHub" : "Gitea (self-hosted)"}</span>
+            <span class="mono">${esc(cur.day)}</span>
+            ${cur.workshop ? `<span class="mono muted">workshop ${esc(cur.workshop)}</span>` : ""}
+            <span class="mono ${cur.ci === "pass" ? "ok" : "err"}">CI: ${esc(cur.ci)}</span>
+            <span class="mono ${cur.release === "fail" ? "err" : "muted"}">Release: ${esc(cur.release)}</span>
+            <span class="mono muted">${fmtDur(cur.duration_s)}</span>
+            ${cur.failed_job ? `<span class="mono err">Failed: ${esc(cur.failed_job)}</span>` : ""}
+          </div>
+          <div>
+            ${
+              cur.url
+                ? `<a href="${esc(cur.url)}" class="btn-ghost mono">View workflow run &#8599;</a>`
+                : `<span class="mono muted" style="font-size:0.74rem;">Self-hosted runner (URL redacted)</span>`
+            }
+          </div>
+        `;
+
+        const rowsHtml: string[] = [];
+        for (const repo of REPOS) {
+          for (const forge of forges) {
+            const pairRows = rowsByPair.get(`${repo.id}:${forge}`);
+            if (!pairRows || pairRows.length === 0) continue;
+            const passCount = pairRows.filter((r) => r.ci === "pass" && r.release !== "fail").length;
+            const pct = ((passCount / pairRows.length) * 100).toFixed(1);
+            const barsHtml = pairRows
+              .map((r, idx) => {
+                const cls = r.ci === "fail" ? "fail" : r.release === "fail" ? "warn" : "pass";
+                const isAct = cur && cur.repo === r.repo && cur.forge === r.forge && cur.ts === r.ts;
+                return `<button type="button" class="day-bar ${cls} ${isAct ? "is-active" : ""}" data-hpair="${esc(repo.id)}:${esc(forge)}" data-hidx="${idx}" title="${esc(r.day)} · ${esc(r.repo)} (${esc(r.forge)}) · CI ${esc(r.ci)}" aria-label="${esc(r.day)} ${esc(r.repo)} ${esc(r.ci)}"></button>`;
+              })
+              .join("");
+
+            rowsHtml.push(`
+              <div class="history-row">
+                <div class="h-meta">
+                  <span class="h-repo">${esc(repo.id)}</span>
+                  <span class="h-forge mono">${forge === "github" ? "GitHub Actions" : "Gitea (self-hosted)"}</span>
+                </div>
+                <div class="bars" style="grid-template-columns: repeat(${pairRows.length}, minmax(0, 1fr));">
+                  ${barsHtml}
+                </div>
+                <div class="uptime-pct tabular ${Number(pct) >= 99 ? "ok" : "warn"}">${pct}%</div>
+              </div>
+            `);
+          }
+        }
+
+        panel.innerHTML = `
+          <div class="history-inspect">${inspectHtml}</div>
+          <div class="history-rows">${rowsHtml.join("")}</div>
+        `;
+
+        panel.querySelectorAll<HTMLButtonElement>("[data-hpair]").forEach((btn) => {
+          const activate = () => {
+            const pair = rowsByPair.get(btn.dataset.hpair || "");
+            const row = pair && pair[Number(btn.dataset.hidx)];
+            if (row) {
+              state.activeRow = row;
+              renderHistory();
+            }
+          };
+          btn.addEventListener("click", activate);
+          btn.addEventListener("mouseenter", activate);
+        });
+
+        const recent = state.historyRows.filter((r) => forges.includes(r.forge)).slice(-10).reverse();
+        tableWrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Date (UTC)</th>
+                <th>Repository</th>
+                <th>Forge</th>
+                <th>Workshop</th>
+                <th>CI</th>
+                <th>Release</th>
+                <th>Duration</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody class="mono">
+              ${recent
+                .map(
+                  (r) => `
+                <tr>
+                  <td class="tabular">${esc(r.day)}</td>
+                  <td><strong>${esc(r.repo)}</strong></td>
+                  <td class="muted">${r.forge === "github" ? "GitHub" : "Gitea (self-hosted)"}</td>
+                  <td>${esc(r.workshop || "--")}</td>
+                  <td class="${r.ci === "pass" ? "ok" : "err"}">${esc(r.ci)}</td>
+                  <td class="${r.release === "pass" ? "ok" : r.release === "fail" ? "err" : "muted"}">${esc(r.release)}</td>
+                  <td class="tabular muted">${fmtDur(r.duration_s)}</td>
+                  <td>
+                    ${
+                      r.failed_job
+                        ? `<span class="err">${esc(r.failed_job)}</span>`
+                        : r.url
+                          ? `<a href="${esc(r.url)}" class="muted">Run &#8599;</a>`
+                          : `<span class="muted">redacted</span>`
+                    }
+                  </td>
+                </tr>
+              `,
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+      }
+
+      function renderMatrix(): void {
+        const wrap = document.getElementById("matrix-wrap");
+        if (!wrap) return;
+        if (state.matrixTab === "extensions") {
+          wrap.innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>Extension (30 / 30)</th>
+                  ${REPOS.map((r) => `<th style="text-align:center;">${esc(r.id.replace("example-", ""))}</th>`).join("")}
+                  <th>Docs</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${ALL_EXTENSIONS.map(
+                  (ext) => `
+                  <tr class="matrix-row" data-mfilter="${esc(ext)}">
+                    <td class="mono"><strong>${esc(ext)}</strong></td>
+                    ${REPOS.map((r) => {
+                      if (r.directExt.has(ext)) {
+                        return `<td class="check-cell check-direct" title="Listed directly in ${esc(r.id)}">✓</td>`;
+                      }
+                      const imp = r.impliedBy.get(ext);
+                      if (imp) {
+                        return `<td class="check-cell check-implied" title="Implied via ${esc(imp)}">via ${esc(imp)}</td>`;
+                      }
+                      return `<td class="check-cell check-none">&middot;</td>`;
+                    }).join("")}
+                    <td class="mono"><a href="https://docs.livery.sh/packages/extensions/${esc(ext)}/" class="muted" data-ext-doc="1">docs &#8599;</a></td>
+                  </tr>
+                `,
+                ).join("")}
+              </tbody>
+            </table>
+          `;
+        } else {
+          wrap.innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>Package Preset (8 / 8)</th>
+                  <th>Description</th>
+                  ${REPOS.map((r) => `<th style="text-align:center;">${esc(r.id.replace("example-", ""))}</th>`).join("")}
+                </tr>
+              </thead>
+              <tbody>
+                ${PRESETS_LIST.map(
+                  (p) => `
+                  <tr class="matrix-row" data-mfilter="${esc(p.id)}">
+                    <td class="mono"><strong>${esc(p.id)}</strong></td>
+                    <td class="muted">${esc(p.desc)}</td>
+                    ${REPOS.map((r) => {
+                      const pkgs = r.packages.filter((pk) => pk.preset === p.id);
+                      return pkgs.length
+                        ? `<td class="check-cell check-direct">${esc(pkgs.map((pk) => pk.name).join(", "))}</td>`
+                        : `<td class="check-cell check-none">&middot;</td>`;
+                    }).join("")}
+                  </tr>
+                `,
+                ).join("")}
+              </tbody>
+            </table>
+          `;
+        }
+
+        wrap.querySelectorAll<HTMLAnchorElement>("[data-ext-doc]").forEach((a) => {
+          a.addEventListener("click", (e) => e.stopPropagation());
+        });
+        wrap.querySelectorAll<HTMLTableRowElement>("[data-mfilter]").forEach((tr) => {
+          tr.addEventListener("click", () => {
+            const val = tr.dataset.mfilter || "";
+            state.query = val;
+            const searchEl = document.getElementById("repo-search") as HTMLInputElement | null;
+            if (searchEl) searchEl.value = val;
+            renderRepos();
+            renderQuickChips();
+            document.getElementById("repos")?.scrollIntoView({ behavior: "smooth" });
+          });
+        });
+      }
+
+      function renderCompare(): void {
+        const repo = REPOS.find((r) => r.id === state.compareRepo) || REPOS[0];
+        const repoCode = document.getElementById("compare-repo-code");
+        const orgCode = document.getElementById("compare-org-code");
+        if (repoCode && repo) repoCode.innerHTML = highlightToml(repo.workshopToml);
+        if (orgCode) orgCode.innerHTML = highlightToml(ORG_CONFIGS[state.orgCfg]);
+      }
+
+      // Modal
+      const modal = document.getElementById("toml-modal");
+      let modalRawText = "";
+      function openTomlModal(repoId: string): void {
+        const repo = REPOS.find((r) => r.id === repoId);
+        if (!repo || !modal) return;
+        modalRawText = repo.workshopToml;
+        const titleEl = document.getElementById("modal-title");
+        const codeEl = document.getElementById("modal-code");
+        if (titleEl) titleEl.textContent = `${repo.id}/workshop.toml`;
+        if (codeEl) codeEl.innerHTML = highlightToml(repo.workshopToml);
+        modal.classList.add("is-open");
+      }
+      document.getElementById("modal-close")?.addEventListener("click", () => modal?.classList.remove("is-open"));
+      modal?.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.remove("is-open");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") modal?.classList.remove("is-open");
+      });
+      document.getElementById("modal-copy")?.addEventListener("click", (e) => {
+        copyText(modalRawText, e.currentTarget as HTMLElement);
+      });
+
+      // Option C Hybrid runtime loader:
+      // 1. Try /status/latest.json + /status/history.jsonl from the same origin.
+      // 2. If absent, fall back to GitHub Actions public API (1 req/repo, 5 min sessionStorage cache).
+      // 3. If both are unavailable, render pre-launch state cleanly.
+      const GH_CACHE_KEY = "livery-examples-gh-bridge-v1";
+      const GH_CACHE_TTL_MS = 5 * 60 * 1000;
+
+      async function loadPrimaryFeed(): Promise<boolean> {
+        let gotData = false;
+        try {
+          const [latestRes, historyRes] = await Promise.all([
+            fetch("/status/latest.json", { cache: "no-cache" }).catch(() => null),
+            fetch("/status/history.jsonl", { cache: "no-cache" }).catch(() => null),
+          ]);
+
+          if (historyRes && historyRes.ok) {
+            const text = await historyRes.text();
+            const parsed: HistoryRow[] = [];
+            for (const line of text.split(/\r?\n/)) {
+              const trimmed = line.trim();
+              if (!trimmed) continue;
+              try {
+                const row = normalizeRow(JSON.parse(trimmed) as Record<string, unknown>);
+                if (row) parsed.push(row);
+              } catch (_) {}
+            }
+            if (parsed.length > 0) {
+              parsed.sort((a, b) => a.ts.localeCompare(b.ts));
+              state.historyRows = parsed;
+              state.activeRow = parsed[parsed.length - 1];
+              for (const row of parsed) {
+                state.latestMap.set(`${row.repo}:${row.forge}`, row);
+                if (row.workshop) state.workshopVersion = row.workshop;
+                if (row.ts > state.updatedAt) state.updatedAt = row.ts;
+              }
+              gotData = true;
+            }
+          }
+
+          if (latestRes && latestRes.ok) {
+            const payload = (await latestRes.json()) as LatestSnapshot | Array<Record<string, unknown>>;
+            if (Array.isArray(payload)) {
+              for (const item of payload) {
+                const row = normalizeRow(item);
+                if (row) {
+                  state.latestMap.set(`${row.repo}:${row.forge}`, row);
+                  if (row.workshop) state.workshopVersion = row.workshop;
+                  if (row.ts > state.updatedAt) state.updatedAt = row.ts;
+                  gotData = true;
+                }
+              }
+            } else if (payload && typeof payload === "object") {
+              if (typeof payload.workshop === "string") state.workshopVersion = payload.workshop;
+              if (typeof payload.updated_at === "string") state.updatedAt = payload.updated_at;
+              if (payload.releases && typeof payload.releases === "object") {
+                state.releases = payload.releases;
+              }
+              if (Array.isArray(payload.rows)) {
+                for (const item of payload.rows) {
+                  const row = normalizeRow(item as unknown as Record<string, unknown>);
+                  if (row) {
+                    state.latestMap.set(`${row.repo}:${row.forge}`, row);
+                    gotData = true;
+                  }
+                }
+              }
+            }
+          }
+        } catch (_) {}
+
+        if (gotData) {
+          state.feedSource = "feed";
+        }
+        return gotData;
+      }
+
+      async function loadGitHubFallback(): Promise<boolean> {
+        try {
+          const cachedRaw = sessionStorage.getItem(GH_CACHE_KEY);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw) as { at: number; rows: HistoryRow[] };
+            if (Date.now() - cached.at < GH_CACHE_TTL_MS && Array.isArray(cached.rows) && cached.rows.length > 0) {
+              for (const row of cached.rows) {
+                state.latestMap.set(`${row.repo}:github`, row);
+              }
+              state.feedSource = "gh-fallback";
+              return true;
+            }
+          }
+        } catch (_) {}
+
+        const fetched: HistoryRow[] = [];
+        await Promise.all(
+          REPOS.map(async (repo) => {
+            try {
+              const res = await fetch(
+                `https://api.github.com/repos/${ORG}/${repo.id}/actions/runs?per_page=1`,
+                { headers: { Accept: "application/vnd.github+json" } },
+              );
+              if (!res.ok) return;
+              const data = (await res.json()) as {
+                workflow_runs?: Array<{
+                  status?: string;
+                  conclusion?: string | null;
+                  updated_at?: string;
+                  run_started_at?: string;
+                  html_url?: string;
+                }>;
+              };
+              const run = data.workflow_runs?.[0];
+              if (!run) return;
+              const ci: HistoryRow["ci"] =
+                run.status !== "completed"
+                  ? "running"
+                  : run.conclusion === "success"
+                    ? "pass"
+                    : "fail";
+              const ts = run.updated_at || new Date().toISOString();
+              const dur =
+                run.run_started_at && run.updated_at && run.status === "completed"
+                  ? Math.max(0, Math.round((Date.parse(run.updated_at) - Date.parse(run.run_started_at)) / 1000))
+                  : null;
+              const row: HistoryRow = {
+                ts,
+                day: ts.slice(0, 10),
+                forge: "github",
+                repo: repo.id,
+                workshop: "",
+                ci,
+                release: "skipped",
+                duration_s: dur,
+                failed_job: null,
+                url: safeExternalUrl(run.html_url),
+              };
+              fetched.push(row);
+              state.latestMap.set(`${repo.id}:github`, row);
+            } catch (_) {}
+          }),
+        );
+
+        if (fetched.length > 0) {
+          try {
+            sessionStorage.setItem(GH_CACHE_KEY, JSON.stringify({ at: Date.now(), rows: fetched }));
+          } catch (_) {}
+          state.feedSource = "gh-fallback";
+          return true;
+        }
+        return false;
+      }
+
+      async function hydrateLiveStatus(): Promise<void> {
+        const hasPrimary = await loadPrimaryFeed();
+        if (!hasPrimary) {
+          const hasGh = await loadGitHubFallback();
+          if (!hasGh) {
+            state.feedSource = "empty";
+          }
+        }
+        renderHero();
+        renderRepos();
+        renderHistory();
+      }
+
+      // Wire UI controls
+      document.getElementById("repo-search")?.addEventListener("input", (e) => {
+        state.query = (e.target as HTMLInputElement).value;
+        renderRepos();
+        renderQuickChips();
+      });
+
+      document.querySelectorAll<HTMLButtonElement>("[data-window]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.windowDays = Number(btn.dataset.window || "30");
+          document.querySelectorAll<HTMLButtonElement>("[data-window]").forEach((b) =>
+            b.setAttribute("aria-pressed", String(b === btn)),
+          );
+          renderHistory();
+        });
+      });
+
+      document.querySelectorAll<HTMLButtonElement>("[data-forge-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.forgeFilter;
+          if (val === "all" || val === "github" || val === "gitea") {
+            state.forgeFilter = val;
+            document.querySelectorAll<HTMLButtonElement>("[data-forge-filter]").forEach((b) =>
+              b.setAttribute("aria-pressed", String(b === btn)),
+            );
+            renderHistory();
+          }
+        });
+      });
+
+      document.querySelectorAll<HTMLButtonElement>("[data-matrix]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.matrix;
+          if (val === "extensions" || val === "presets") {
+            state.matrixTab = val;
+            document.querySelectorAll<HTMLButtonElement>("[data-matrix]").forEach((b) =>
+              b.setAttribute("aria-pressed", String(b === btn)),
+            );
+            renderMatrix();
+          }
+        });
+      });
+
+      document.getElementById("compare-repo-select")?.addEventListener("change", (e) => {
+        state.compareRepo = (e.target as HTMLSelectElement).value;
+        renderCompare();
+      });
+
+      document.querySelectorAll<HTMLButtonElement>("[data-org-cfg]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.orgCfg;
+          if (val === "github" || val === "gitea" || val === "lodge") {
+            state.orgCfg = val;
+            document.querySelectorAll<HTMLButtonElement>("[data-org-cfg]").forEach((b) =>
+              b.setAttribute("aria-pressed", String(b === btn)),
+            );
+            renderCompare();
+          }
+        });
+      });
+
+      // Render static sections immediately, then hydrate live status
+      renderHero();
+      renderQuickChips();
+      renderRepos();
+      renderMatrix();
+      renderCompare();
+      void hydrateLiveStatus();
+    </script>
   </body>
 </html>

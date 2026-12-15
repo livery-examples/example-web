@@ -1,0 +1,507 @@
+export interface ExamplePackage {
+  readonly name: string;
+  readonly preset: string;
+  readonly note?: string;
+}
+
+export interface ExampleRepo {
+  readonly id: string;
+  readonly short: string;
+  readonly description: string;
+  readonly packages: readonly ExamplePackage[];
+  readonly listedExtensions: readonly string[];
+  readonly highlights: readonly string[];
+  readonly liveUrl: string | null;
+  readonly liveLabel: string | null;
+  readonly workshopToml: string;
+}
+
+export interface PresetInfo {
+  readonly id: string;
+  readonly desc: string;
+  readonly doc: string;
+}
+
+export const GITHUB_ORG = "livery-examples";
+
+export const EXT_REQUIRES: Record<string, readonly string[]> = {
+  conan: ["cpp"],
+  issues: ["workflow"],
+  mkdocstrings: ["docs"],
+  nanobind: ["python", "cpp", "conan"],
+  "scikit-build-core": ["python", "cpp"],
+};
+
+export const ALL_EXTENSIONS: readonly string[] = [
+  "agents",
+  "astro",
+  "basedpyright",
+  "changelog",
+  "clang-format",
+  "clang-tidy",
+  "cloudflare",
+  "cmake",
+  "conan",
+  "coverage",
+  "cpp",
+  "docs",
+  "issues",
+  "launchers",
+  "lfs",
+  "mkdocstrings",
+  "mypy",
+  "nanobind",
+  "pages",
+  "pyrefly",
+  "pytest",
+  "python",
+  "queue",
+  "ruff",
+  "rumdl",
+  "scikit-build-core",
+  "ssh",
+  "ty",
+  "typos",
+  "workflow",
+];
+
+export const REPOS: readonly ExampleRepo[] = [
+  {
+    id: "example-python",
+    short: "python",
+    description:
+      "Pure-Python monorepo exercising all 4 Python type checkers, 100% coverage, docs, agents, launchers, and batched merge queue.",
+    packages: [
+      { name: "core", preset: "python-library" },
+      { name: "cli", preset: "python-library", note: "+ CLI entry point" },
+    ],
+    listedExtensions: [
+      "agents",
+      "basedpyright",
+      "changelog",
+      "coverage",
+      "issues",
+      "launchers",
+      "mkdocstrings",
+      "mypy",
+      "pages",
+      "pyrefly",
+      "pytest",
+      "python",
+      "queue",
+      "ruff",
+      "rumdl",
+      "ssh",
+      "ty",
+      "typos",
+    ],
+    highlights: [
+      "100% branch coverage",
+      "typecomplete",
+      "batched queue",
+      "examples.pytest",
+      "CODEOWNERS",
+      "auto-balance + speed-marks",
+    ],
+    liveUrl: "https://livery-examples.github.io/example-python/",
+    liveLabel: "Live docs",
+    workshopToml: `[workspace]
+name = "example-python"
+description = "Pure-Python monorepo example exercising Python, docs, quality, workflow, issues, queue, agents, and launcher extensions."
+namespace = "example"
+authors = [{ name = "Willem Kokke", email = "mail@willem.net" }]
+copyright-year = "2026"
+extensions = [
+    "agents",
+    "basedpyright",
+    "changelog",
+    "coverage",
+    "launchers",
+    "mkdocstrings",
+    "mypy",
+    "pages",
+    "pyrefly",
+    "pytest",
+    "python",
+    "queue",
+    "ruff",
+    "rumdl",
+    "ssh",
+    "ty",
+    "typos",
+    "issues",
+]
+
+[forge]
+kind = "github"
+
+[owners]
+users = ["willemkokke"]
+
+[dependencies]
+exclude-newer = "30d"
+exclude-newer-allow = ["livery-*"]
+
+[toolroom]
+index = "https://tools.livery.sh/"
+
+[phases.typecomplete.basedpyright]
+enabled = true
+
+[coverage]
+floor = 100
+
+[tests]
+selection = "on"
+
+[queue]
+mode = "batched"
+
+[[registries.python]]
+store = "releases"
+
+[ci]
+runners = ["linux", "macos", "windows"]
+pull-request-runners = ["linux"]
+auto-balance = true
+speed-marks = true
+required-context = "gate"
+main-check = "if-unproved"
+
+[[ci.tasks]]
+trigger = "scheduled"
+task = "workflow.canary"
+args = ["--armed", "--release", "--keep-releases=5"]
+access = "write"
+once = true`,
+  },
+  {
+    id: "example-native",
+    short: "native",
+    description:
+      "Cross-platform C++ and Python monorepo covering Conan, CMake, clang-format/tidy, nanobind, scikit-build-core, LFS, and speculative queue.",
+    packages: [
+      { name: "mathlib", preset: "cpp-package" },
+      { name: "geomlib", preset: "cmake-package" },
+      { name: "cmakelib", preset: "python-cmake-library" },
+      { name: "pymath-nb", preset: "nanobind-module" },
+      { name: "pymath-skbuild", preset: "scikit-build-module" },
+    ],
+    listedExtensions: [
+      "changelog",
+      "clang-format",
+      "clang-tidy",
+      "cmake",
+      "coverage",
+      "docs",
+      "lfs",
+      "nanobind",
+      "pytest",
+      "queue",
+      "ruff",
+      "scikit-build-core",
+      "workflow",
+    ],
+    highlights: [
+      "3-OS wheel matrix",
+      "Conan + Conan-free routes",
+      "native CMake coverage union",
+      "speculative queue",
+      "Git LFS",
+    ],
+    liveUrl: null,
+    liveLabel: null,
+    workshopToml: `[workspace]
+name = "example-native"
+description = "Cross-platform C++/Python monorepo exercising cpp, cmake, conan, clang-format, clang-tidy, nanobind, scikit-build-core, lfs, and speculative queue."
+namespace = "example"
+authors = [{ name = "Willem Kokke", email = "mail@willem.net" }]
+copyright-year = "2026"
+extensions = [
+    "changelog",
+    "clang-format",
+    "clang-tidy",
+    "cmake",
+    "coverage",
+    "docs",
+    "lfs",
+    "pytest",
+    "nanobind",
+    "queue",
+    "ruff",
+    "scikit-build-core",
+    "workflow",
+]
+
+[forge]
+kind = "github"
+
+[owners]
+users = ["willemkokke"]
+
+[dependencies]
+exclude-newer = "30d"
+exclude-newer-allow = ["livery-*"]
+
+[toolroom]
+index = "https://tools.livery.sh/"
+
+[queue]
+mode = "speculative"
+
+[[registries.python]]
+store = "releases"
+
+[ci]
+runners = ["linux", "macos", "windows"]
+pull-request-runners = ["linux"]
+required-context = "gate"
+main-check = "if-unproved"
+
+[[ci.tasks]]
+trigger = "scheduled"
+task = "workflow.canary"
+args = ["--armed", "--release", "--keep-releases=5"]
+access = "write"
+once = true`,
+  },
+  {
+    id: "example-web",
+    short: "web",
+    description:
+      "Astro static site built on reproducible Node with HTML link checking, Cloudflare deployment to examples.livery.sh, and SSH parity on Gitea.",
+    packages: [{ name: "site", preset: "astro-site" }],
+    listedExtensions: ["astro", "cloudflare", "queue", "rumdl", "ssh", "typos", "workflow"],
+    highlights: [
+      "deploys this site",
+      "platform-neutral PR checks",
+      "HTML link verification",
+      "serial queue",
+      "Cloudflare + SSH",
+    ],
+    liveUrl: "https://examples.livery.sh/",
+    liveLabel: "This site",
+    workshopToml: `[workspace]
+name = "example-web"
+description = "Astro static site example exercising astro, cloudflare, ssh, rumdl, typos, workflow, and queue extensions."
+namespace = "example"
+authors = [{ name = "Willem Kokke", email = "mail@willem.net" }]
+copyright-year = "2026"
+extensions = ["astro", "cloudflare", "queue", "rumdl", "ssh", "typos", "workflow"]
+
+[forge]
+kind = "github"
+
+[owners]
+users = ["willemkokke"]
+
+[dependencies]
+exclude-newer = "30d"
+exclude-newer-allow = ["livery-*"]
+
+[toolroom]
+index = "https://tools.livery.sh/"
+
+[queue]
+mode = "serial"
+
+[ci]
+runners = ["linux"]
+required-context = "gate"
+main-check = "if-unproved"
+
+[[ci.tasks]]
+trigger = "scheduled"
+task = "workflow.canary"
+args = ["--armed", "--release", "--keep-releases=5"]
+access = "write"
+once = true`,
+  },
+  {
+    id: "example-extension",
+    short: "extension",
+    description:
+      "Self-hosted custom workshop extension (acme.spdx.headers) with its own schema, proved --fix check step, and branded CLI app.",
+    packages: [{ name: "spdx-headers", preset: "workshop-extension", note: "+ branded CLI" }],
+    listedExtensions: [
+      "acme.spdx.headers",
+      "basedpyright",
+      "changelog",
+      "mkdocstrings",
+      "pages",
+      "pytest",
+      "python",
+      "ruff",
+      "ssh",
+      "workflow",
+    ],
+    highlights: ["self-hosted extension", "custom [headers] schema", "proved --fix step", "fm headers.check"],
+    liveUrl: "https://livery-examples.github.io/example-extension/",
+    liveLabel: "Live docs",
+    workshopToml: `[workspace]
+name = "example-extension"
+description = "Self-hosted custom workshop extension (spdx-headers) and branded CLI example."
+namespace = "acme"
+authors = [{ name = "Willem Kokke", email = "mail@willem.net" }]
+copyright-year = "2026"
+extensions = [
+    "acme.spdx.headers",
+    "basedpyright",
+    "changelog",
+    "mkdocstrings",
+    "pages",
+    "pytest",
+    "python",
+    "ruff",
+    "ssh",
+    "workflow",
+]
+
+[forge]
+kind = "github"
+
+[owners]
+users = ["willemkokke"]
+
+[headers]
+spdx = "MIT"
+
+[dependencies]
+exclude-newer = "30d"
+exclude-newer-allow = ["livery-*"]
+
+[toolroom]
+index = "https://tools.livery.sh/"
+
+[[registries.python]]
+store = "releases"
+
+[ci]
+runners = ["linux", "macos", "windows"]
+pull-request-runners = ["linux"]
+required-context = "gate"
+main-check = "if-unproved"
+
+[[ci.tasks]]
+trigger = "scheduled"
+task = "workflow.canary"
+args = ["--armed", "--release", "--keep-releases=5"]
+access = "write"
+once = true`,
+  },
+];
+
+export const PRESETS_LIST: readonly PresetInfo[] = [
+  {
+    id: "python-library",
+    desc: "Pure Python library (and optional CLI entry point)",
+    doc: "https://docs.livery.sh/packages/extensions/python/",
+  },
+  {
+    id: "cpp-package",
+    desc: "C++ package built with CMake and packaged with Conan",
+    doc: "https://docs.livery.sh/packages/extensions/conan/",
+  },
+  {
+    id: "cmake-package",
+    desc: "Conan-free C++ library built and tested with CMake + ctest",
+    doc: "https://docs.livery.sh/packages/extensions/cmake/",
+  },
+  {
+    id: "python-cmake-library",
+    desc: "C++-first CMake library bundled into a header + Config.cmake wheel",
+    doc: "https://docs.livery.sh/packages/extensions/scikit-build-core/",
+  },
+  {
+    id: "nanobind-module",
+    desc: "C++ Python bindings via nanobind + Conan + cibuildwheel",
+    doc: "https://docs.livery.sh/packages/extensions/nanobind/",
+  },
+  {
+    id: "scikit-build-module",
+    desc: "Conan-free native Python wheel via scikit-build-core + CMake",
+    doc: "https://docs.livery.sh/packages/extensions/scikit-build-core/",
+  },
+  {
+    id: "astro-site",
+    desc: "Astro static site built and link-checked on reproducible Node",
+    doc: "https://docs.livery.sh/packages/extensions/astro/",
+  },
+  {
+    id: "workshop-extension",
+    desc: "Custom workshop extension with schema, tasks, and optional branded CLI",
+    doc: "https://docs.livery.sh/packages/workshop/",
+  },
+];
+
+export const ORG_CONFIGS: Record<"github" | "gitea" | "lodge", string> = {
+  github: `# livery-examples/workshop-config/config.toml (GitHub)
+[enforced.forge]
+kind = "github"
+owner = "livery-examples"
+
+[enforced.ci]
+host = "github-actions"
+
+[enforced.ci.platform-runners]
+linux = "ubuntu-latest"
+macos = "macos-latest"
+windows = "windows-latest"
+
+[defaults.dependencies]
+exclude-newer = "30d"
+exclude-newer-allow = ["livery-*"]
+
+[defaults.registries]
+oidc = false
+
+[[defaults.registries.python]]
+store = "releases"`,
+  gitea: `# <org>/workshop-config/config.toml (Self-hosted Gitea, hostname redacted)
+[enforced.forge]
+kind = "gitea"
+owner = "livery-examples"
+url = "https://gitea.example.internal"
+
+[enforced.ci]
+host = "gitea-actions"
+
+[enforced.ci.platform-runners]
+linux = "ubuntu-latest"
+macos = "macos-latest"
+windows = "windows-latest"
+
+[enforced.registries]
+source = "forge"
+oidc = false
+
+[defaults.dependencies]
+exclude-newer = "30d"
+exclude-newer-allow = ["livery-*"]`,
+  lodge: `# Generated automatically by:
+# fm lodge.create https://github.com/livery-examples/example-web \\
+#   --name=try-web --into=/tmp/try-web --runners='host*2'
+# Open the deployed site locally with: fm lodge.open try-web --preview
+
+[enforced.forge]
+kind = "gitea"
+owner = "try-web"
+url = "http://127.0.0.1:3410"
+
+[enforced.ci]
+host = "gitea-actions"
+
+[enforced.ci.platform-runners]
+linux = "host"
+macos = "host"
+windows = "host"
+
+[enforced.deploy]
+mode = "local"
+local-root = "<lodge>/deploys"
+local-url = "http://localhost:<preview_port>"
+
+[enforced.registries]
+source = "forge"
+oidc = false`,
+};
