@@ -108,4 +108,4 @@ jobs:
           GIT_COMMITTER_NAME: fm
           GIT_COMMITTER_EMAIL: fm@fm.invalid
         shell: bash
-        run: if [ -n "${WORKSHOP_DRIVER:-}" ]; then uv run --isolated --no-project --with "livery-workshop==${WORKSHOP_DRIVER}" -- python -I -m livery.workshop._publish_entry; else uv run --isolated --no-project --with livery-workshop==0.17.0 -- python -I -m livery.workshop._publish_entry; fi
+        run: if [ -n "${WORKSHOP_DRIVER:-}" ]; then uv run --isolated --no-project --with "livery-workshop==${WORKSHOP_DRIVER}" -- python -I -m livery.workshop._publish_entry; else uv run --isolated --no-project --with livery-workshop==0.18.0 -- python -I -m livery.workshop._publish_entry; fi

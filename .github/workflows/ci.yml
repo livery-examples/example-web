@@ -119,12 +119,38 @@ jobs:
       - name: Govern
         env:
           FORGE_ADMIN_TOKEN: ${{ secrets.FORGE_ADMIN_TOKEN }}
-        run: uv run --isolated --no-project --with livery-workshop==0.17.0 -- python -I -m livery.workshop._govern_entry --if-changed
+        run: uv run --isolated --no-project --with livery-workshop==0.18.0 -- python -I -m livery.workshop._govern_entry --if-changed
+  # Build packages/site so merge destination jobs can deploy
+  # packages/site/dist.
+  build-site:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: "0.13.12"
+          enable-cache: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/footman/toolroom
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('toolroom.lock') }}
+          restore-keys: tools-${{ runner.os }}-${{ runner.arch }}-
+      - name: Enter the workspace
+        run: bash setup.sh github
+      - name: Build-site
+        run: fm ci.run --trigger=merge --job=build-site
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dest-site
+          path: |
+            packages/site/dist
+          if-no-files-found: ignore
   # Deploy cloudflare-r2 destination target(s) in Tier 1 isolation after
   # the merge gate passes.
   deploy-cloudflare-r2:
-    if: always() && needs.gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [gate]
+    if: always() && needs.gate.result == 'success' && needs.build-site.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [gate, build-site]
     environment: cloudflare
     concurrency:
       group: deploy-cloudflare-r2
@@ -136,8 +162,15 @@ jobs:
         with:
           version: "0.13.12"
           enable-cache: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        continue-on-error: true
+        with:
+          pattern: dest-site*
+          path: packages/site/dist
+          merge-multiple: true
       - name: Deploy-cloudflare-r2
         env:
           CLOUDFLARE_R2_TOKEN: ${{ secrets.CLOUDFLARE_R2_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: uv run --isolated --no-project --with livery-extensions-cloudflare==0.0.0 -- python -I -m livery.extensions.cloudflare._entry --kind=r2
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: uv run --isolated --no-project --with livery-extensions-cloudflare==0.1.0 -- python -I -m livery.extensions.cloudflare._entry --kind=r2
