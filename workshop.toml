@@ -27,6 +27,15 @@ runners = ["linux"]
 required-context = "gate"
 main-check = "if-unproved"
 
+[[destinations.bucket]]
+name = "examples-site"
+path = "packages/site/dist"
+provider = "cloudflare-r2"
+immutable = ["_astro/*"]
+last = ["index.html"]
+delete-stale = false
+options = { bucket = "examples-livery-sh" }
+
 [[ci.tasks]]
 trigger = "scheduled"
 task = "workflow.canary"
