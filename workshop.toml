@@ -36,6 +36,11 @@ last = ["index.html"]
 delete-stale = false
 options = { bucket = "examples-livery-sh" }
 
+[[destinations.site]]
+name = "site"
+path = "packages/site/dist"
+provider = "ssh"
+
 [[ci.tasks]]
 trigger = "scheduled"
 task = "workflow.canary"
