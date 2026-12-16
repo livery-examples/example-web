@@ -426,10 +426,10 @@ const pageData = JSON.stringify({
           pill.innerHTML = `<span class="dot ${dotCls}"></span><span>${reposPassing} / ${REPOS.length} repositories passing across GitHub, GitLab &amp; self-hosted Gitea</span><span class="muted">${updated}</span>`;
         } else if (state.feedSource === "gh-fallback") {
           const ghRows = REPOS.map((r) => getLatestRow(r.id, "github")).filter((r): r is HistoryRow => r !== null);
-          const passing = ghRows.filter((r) => r.ci === "pass").length;
-          const failing = ghRows.filter((r) => r.ci === "fail").length;
+          const passing = ghRows.filter((r) => r.ci === "pass" && r.release !== "fail").length;
+          const failing = ghRows.filter((r) => r.ci === "fail" || r.release === "fail").length;
           const dotCls = failing > 0 ? "err" : passing > 0 ? "ok" : "warn";
-          pill.innerHTML = `<span class="dot ${dotCls}"></span><span>${passing} / ${ghRows.length} passing on GitHub (live API bridge)</span><span class="muted">&middot; multi-forge history feed pending</span>`;
+          pill.innerHTML = `<span class="dot ${dotCls}"></span><span>${passing} / ${ghRows.length} proven end-to-end on GitHub</span><span class="muted">&middot; multi-forge version history feed pending</span>`;
         } else {
           pill.innerHTML = `<span class="dot warn"></span><span>Awaiting first scheduled canary run</span><span class="muted">&middot; static catalog ready</span>`;
         }
@@ -629,8 +629,8 @@ const pageData = JSON.stringify({
         if (state.historyRows.length === 0) {
           const msg =
             state.feedSource === "gh-fallback"
-              ? "Live GitHub status badges above are loaded via the public GitHub Actions API. The 30/90-day multi-forge timeline (covering GitHub, GitLab, and self-hosted Gitea) appears here automatically once <span class=\"mono\">/status/history.jsonl</span> is published."
-              : "No history rows published yet. Once scheduled canary runs publish <span class=\"mono\">/status/latest.json</span> and <span class=\"mono\">/status/history.jsonl</span>, the 30/90-day regression timeline for GitHub, GitLab, and self-hosted Gitea appears here automatically.";
+              ? "Live GitHub badges above reflect the latest decisive release or main-branch deploy run (ignoring queue wake-ups and runner outages). The multi-forge version-verification timeline (keyed by <span class=\"mono\">livery-workshop</span> release across GitHub, GitLab, and self-hosted Gitea) appears here once <span class=\"mono\">/status/history.jsonl</span> is published."
+              : "No history rows published yet. Once canary runs publish <span class=\"mono\">/status/latest.json</span> and <span class=\"mono\">/status/history.jsonl</span>, the multi-forge version-verification timeline for GitHub, GitLab, and self-hosted Gitea appears here automatically.";
           panel.innerHTML = `<div class="empty-notice">${msg}</div>`;
           tableWrap.innerHTML = "";
           return;
@@ -881,10 +881,53 @@ const pageData = JSON.stringify({
 
       // Option C Hybrid runtime loader:
       // 1. Try /status/latest.json + /status/history.jsonl from the same origin.
-      // 2. If absent, fall back to GitHub Actions public API (1 req/repo, 5 min sessionStorage cache).
+      // 2. If absent, fall back to GitHub Actions public API, scoped to end-to-end
+      //    release.yml proofs (with ci.yml on main for site-only repos or pre-release
+      //    repos) and ignoring cancelled/timed_out runner noise (5 min cache).
       // 3. If both are unavailable, render pre-launch state cleanly.
-      const GH_CACHE_KEY = "livery-examples-gh-bridge-v1";
+      const GH_CACHE_KEY = "livery-examples-gh-bridge-v2";
       const GH_CACHE_TTL_MS = 5 * 60 * 1000;
+      const SITE_ONLY_REPOS = new Set(["example-web"]);
+
+      interface GhWorkflowRun {
+        status?: string;
+        conclusion?: string | null;
+        updated_at?: string;
+        run_started_at?: string;
+        html_url?: string;
+      }
+
+      async function fetchGhWorkflowRuns(
+        repoId: string,
+        workflowFile: string,
+        branch?: string,
+      ): Promise<GhWorkflowRun[]> {
+        const params = new URLSearchParams({ per_page: "5" });
+        if (branch) params.set("branch", branch);
+        const res = await fetch(
+          `https://api.github.com/repos/${ORG}/${repoId}/actions/workflows/${workflowFile}/runs?${params.toString()}`,
+          { headers: { Accept: "application/vnd.github+json" } },
+        );
+        if (!res.ok) return [];
+        const data = (await res.json()) as { workflow_runs?: GhWorkflowRun[] };
+        return Array.isArray(data.workflow_runs) ? data.workflow_runs : [];
+      }
+
+      function pickDecisiveRun(runs: GhWorkflowRun[]): GhWorkflowRun | null {
+        for (const run of runs) {
+          if (run.status === "completed" && (run.conclusion === "success" || run.conclusion === "failure")) {
+            return run;
+          }
+        }
+        return runs.find((run) => run.status !== "completed") || null;
+      }
+
+      function runDurationSeconds(run: GhWorkflowRun): number | null {
+        if (run.run_started_at && run.updated_at && run.status === "completed") {
+          return Math.max(0, Math.round((Date.parse(run.updated_at) - Date.parse(run.run_started_at)) / 1000));
+        }
+        return null;
+      }
 
       async function loadPrimaryFeed(): Promise<boolean> {
         let gotData = false;
@@ -974,42 +1017,37 @@ const pageData = JSON.stringify({
         await Promise.all(
           REPOS.map(async (repo) => {
             try {
-              const res = await fetch(
-                `https://api.github.com/repos/${ORG}/${repo.id}/actions/runs?per_page=1`,
-                { headers: { Accept: "application/vnd.github+json" } },
-              );
-              if (!res.ok) return;
-              const data = (await res.json()) as {
-                workflow_runs?: Array<{
-                  status?: string;
-                  conclusion?: string | null;
-                  updated_at?: string;
-                  run_started_at?: string;
-                  html_url?: string;
-                }>;
-              };
-              const run = data.workflow_runs?.[0];
+              let run: GhWorkflowRun | null = null;
+              let fromRelease = false;
+
+              if (!SITE_ONLY_REPOS.has(repo.id)) {
+                const releaseRuns = await fetchGhWorkflowRuns(repo.id, "release.yml");
+                run = pickDecisiveRun(releaseRuns);
+                if (run) fromRelease = true;
+              }
+
+              if (!run) {
+                const ciRuns = await fetchGhWorkflowRuns(repo.id, "ci.yml", "main");
+                run = pickDecisiveRun(ciRuns);
+              }
+
               if (!run) return;
-              const ci: HistoryRow["ci"] =
+              const verdict: HistoryRow["ci"] =
                 run.status !== "completed"
                   ? "running"
                   : run.conclusion === "success"
                     ? "pass"
                     : "fail";
               const ts = run.updated_at || new Date().toISOString();
-              const dur =
-                run.run_started_at && run.updated_at && run.status === "completed"
-                  ? Math.max(0, Math.round((Date.parse(run.updated_at) - Date.parse(run.run_started_at)) / 1000))
-                  : null;
               const row: HistoryRow = {
                 ts,
                 day: ts.slice(0, 10),
                 forge: "github",
                 repo: repo.id,
                 workshop: "",
-                ci,
-                release: "skipped",
-                duration_s: dur,
+                ci: fromRelease ? (verdict === "running" ? "running" : "pass") : verdict,
+                release: fromRelease ? verdict : "skipped",
+                duration_s: runDurationSeconds(run),
                 failed_job: null,
                 url: safeExternalUrl(run.html_url),
               };
