@@ -30,6 +30,23 @@ jobs:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
           filter: blob:none
+      - name: Fetch workshop-config
+        shell: bash
+        env:
+          WORKSHOP_CONFIG_CACHE_DIR: ${{ runner.temp }}/workshop-config
+          _WC_TOKEN: ${{ github.token }}
+        run: |
+          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|[^A-Za-z0-9]|_|g' | tr '[:lower:]' '[:upper:]')
+          _dest="$WORKSHOP_CONFIG_CACHE_DIR/$_qual/livery-examples/workshop-config"
+          mkdir -p "$(dirname "$_dest")"
+          _url="${GITHUB_SERVER_URL%/}/livery-examples/workshop-config.git"
+          if [ -n "${_WC_TOKEN:-}" ]; then
+            _url=$(printf '%s' "$_url" | sed -E "s|^(https?://)|\1oauth2:${_WC_TOKEN}@|")
+          fi
+          if [ ! -d "$_dest/.git" ]; then
+            git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+          fi
+          echo "WORKSHOP_CONFIG_CACHE_DIR=$WORKSHOP_CONFIG_CACHE_DIR" >> "$GITHUB_ENV"
       - name: Verify ref is on default branch
         shell: bash
         env:
@@ -71,7 +88,6 @@ jobs:
   publish:
     needs: [build]
     permissions:
-      id-token: write
       contents: write
     environment: pypi
     runs-on: ubuntu-latest
@@ -82,6 +98,23 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           token: ${{ secrets.FORGE_TOKEN || github.token }}
+      - name: Fetch workshop-config
+        shell: bash
+        env:
+          WORKSHOP_CONFIG_CACHE_DIR: ${{ runner.temp }}/workshop-config
+          _WC_TOKEN: ${{ secrets.FORGE_TOKEN || github.token }}
+        run: |
+          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|[^A-Za-z0-9]|_|g' | tr '[:lower:]' '[:upper:]')
+          _dest="$WORKSHOP_CONFIG_CACHE_DIR/$_qual/livery-examples/workshop-config"
+          mkdir -p "$(dirname "$_dest")"
+          _url="${GITHUB_SERVER_URL%/}/livery-examples/workshop-config.git"
+          if [ -n "${_WC_TOKEN:-}" ]; then
+            _url=$(printf '%s' "$_url" | sed -E "s|^(https?://)|\1oauth2:${_WC_TOKEN}@|")
+          fi
+          if [ ! -d "$_dest/.git" ]; then
+            git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+          fi
+          echo "WORKSHOP_CONFIG_CACHE_DIR=$WORKSHOP_CONFIG_CACHE_DIR" >> "$GITHUB_ENV"
       - name: Verify ref is on default branch
         shell: bash
         env:
@@ -102,7 +135,6 @@ jobs:
       - name: Publish the wave
         env:
           FORGE_TOKEN: ${{ secrets.FORGE_TOKEN || secrets.GITHUB_TOKEN }}
-          UV_PUBLISH_TOKEN: ${{ secrets.PYPI_TOKEN }}
           TARGET_REF: ${{ inputs.ref }}
           WORKSHOP_DRIVER: ${{ inputs.workshop }}
           GIT_COMMITTER_NAME: fm

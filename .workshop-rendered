@@ -4,6 +4,11 @@
     "README.md",
     "docs/index.md"
   ],
+  "$workshop-config": {
+    "forge": "https://github.com",
+    "owner": "livery-examples",
+    "sha": "ce6ed26492704e080353ff497ba9cbad61b017d6"
+  },
   ".gitattributes": "62aac81af75e87a5b4010c992a841f824fda7895885629d65952687a22555f10",
   ".gitignore": "89e301eefc07463ce876e8beb436a0622541d12cab0699946cbde7826a9e1198",
   ".rumdl.toml": "668abc756ab65a744885f0c43734531571821b269557a2b58dd5794431b2837d",

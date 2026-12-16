@@ -31,6 +31,23 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           token: ${{ secrets.FORGE_TOKEN || github.token }}
+      - name: Fetch workshop-config
+        shell: bash
+        env:
+          WORKSHOP_CONFIG_CACHE_DIR: ${{ runner.temp }}/workshop-config
+          _WC_TOKEN: ${{ secrets.FORGE_TOKEN || github.token }}
+        run: |
+          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|[^A-Za-z0-9]|_|g' | tr '[:lower:]' '[:upper:]')
+          _dest="$WORKSHOP_CONFIG_CACHE_DIR/$_qual/livery-examples/workshop-config"
+          mkdir -p "$(dirname "$_dest")"
+          _url="${GITHUB_SERVER_URL%/}/livery-examples/workshop-config.git"
+          if [ -n "${_WC_TOKEN:-}" ]; then
+            _url=$(printf '%s' "$_url" | sed -E "s|^(https?://)|\1oauth2:${_WC_TOKEN}@|")
+          fi
+          if [ ! -d "$_dest/.git" ]; then
+            git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+          fi
+          echo "WORKSHOP_CONFIG_CACHE_DIR=$WORKSHOP_CONFIG_CACHE_DIR" >> "$GITHUB_ENV"
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           version: "0.13.12"
