@@ -434,7 +434,7 @@ export const PRESETS_LIST: readonly PresetInfo[] = [
   },
 ];
 
-export const ORG_CONFIGS: Record<"github" | "gitea" | "lodge", string> = {
+export const ORG_CONFIGS: Record<"github" | "gitlab" | "gitea" | "lodge", string> = {
   github: `# livery-examples/workshop-config/config.toml (GitHub)
 [enforced.forge]
 kind = "github"
@@ -457,6 +457,22 @@ oidc = false
 
 [[defaults.registries.python]]
 store = "releases"`,
+  gitlab: `# livery-examples/workshop-config/config.toml (GitLab)
+[enforced.forge]
+kind = "gitlab"
+owner = "livery-examples"
+
+[enforced.ci]
+host = "gitlab-ci"
+runners = ["linux"]
+
+[enforced.registries]
+source = "forge"
+oidc = false
+
+[defaults.dependencies]
+exclude-newer = "30d"
+exclude-newer-allow = ["livery-*"]`,
   gitea: `# <owner>/workshop-config/config.toml (Self-hosted Gitea, hostname redacted)
 [enforced.forge]
 kind = "gitea"
