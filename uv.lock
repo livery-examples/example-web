@@ -3,7 +3,7 @@ revision = 3
 requires-python = ">=3.11"
 
 [options]
-exclude-newer = "2026-11-15T23:09:38.359907Z"
+exclude-newer = "2026-11-16T01:15:37.937561Z"
 exclude-newer-span = "P30D"
 
 [options.exclude-newer-package]
@@ -130,16 +130,16 @@ docs = []
 
 [[package]]
 name = "livery-extensions-astro"
-version = "0.1.1"
+version = "0.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "livery-footman" },
     { name = "livery-toolroom-env" },
     { name = "livery-workshop" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9d/75/5c674d220a2089c8fe0b1c44305a4ee17c39e461891f65d8bb8e37039ab0/livery_extensions_astro-0.1.1.tar.gz", hash = "sha256:6600ad680fc05b5a761148aa581de816d752c1acc5191fea402728c4f79bc415", size = 10314, upload-time = "2026-12-15T08:53:01.043Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7c/13/cdc25a6e7453efff3a75b263c7a8389bbbfd678c0ad5a23da586ca4d71b5/livery_extensions_astro-0.1.2.tar.gz", hash = "sha256:6bd63b64c496ab69fb7f350447830563c371daac9ba5e3fa43651fc81eb284b2", size = 10327, upload-time = "2026-12-16T01:14:26.882Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a3/31/2813ecad1da430a819aae2fe23b958102b1884d8cae642fba197dfdfb31c/livery_extensions_astro-0.1.1-py3-none-any.whl", hash = "sha256:07df8312285e6cad75bb445fadf67e811969bdec8ce6f07ac2de7b5b85fdbe62", size = 15409, upload-time = "2026-12-15T08:53:00.291Z" },
+    { url = "https://files.pythonhosted.org/packages/d1/e3/0266821d068833350bb2687c0d4315b3b103b49ae564d771fb2e9dfc55c1/livery_extensions_astro-0.1.2-py3-none-any.whl", hash = "sha256:9c37b264c3671dc7c7190a34dd9d4db806e76232d22a4ab68f5ddcf8a9579279", size = 15444, upload-time = "2026-12-16T01:14:26.131Z" },
 ]
 
 [[package]]
