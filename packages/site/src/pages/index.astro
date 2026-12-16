@@ -890,8 +890,8 @@ const pageData = JSON.stringify({
         let gotData = false;
         try {
           const [latestRes, historyRes] = await Promise.all([
-            fetch("/status/latest.json", { cache: "no-cache" }).catch(() => null),
-            fetch("/status/history.jsonl", { cache: "no-cache" }).catch(() => null),
+            fetch("./status/latest.json", { cache: "no-cache" }).catch(() => null),
+            fetch("./status/history.jsonl", { cache: "no-cache" }).catch(() => null),
           ]);
 
           if (historyRes && historyRes.ok) {
