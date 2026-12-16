@@ -14,7 +14,7 @@ import {
 
 const title = "examples.livery.sh: Live example repositories";
 const description =
-  "Four small, forge-agnostic example repositories exercising all 30 livery workshop extensions and all 8 package presets across GitHub, self-hosted Gitea, and local lodges.";
+  "Four small, forge-agnostic example repositories exercising all 30 livery workshop extensions and all 8 package presets across GitHub, GitLab, self-hosted Gitea, and local lodges.";
 const pageData = JSON.stringify({
   org: GITHUB_ORG,
   extRequires: EXT_REQUIRES,
@@ -39,7 +39,7 @@ const pageData = JSON.stringify({
 
         <h1>Live example repositories</h1>
         <p class="hero-sub">
-          Four small, forge-agnostic repositories exercising all <strong>30 workshop extensions</strong> and all <strong>8 package presets</strong>. Each repository keeps the same committed <span class="mono">workshop.toml</span> across GitHub, self-hosted Gitea, and local lodges.
+          Four small, forge-agnostic repositories exercising all <strong>30 workshop extensions</strong> and all <strong>8 package presets</strong>. Each repository keeps the same committed <span class="mono">workshop.toml</span> across GitHub, GitLab, self-hosted Gitea, and local lodges.
         </p>
 
         <div class="kpi-strip mono" id="kpi-strip">
@@ -90,6 +90,7 @@ const pageData = JSON.stringify({
               <div class="seg-group mono" role="group" aria-label="Forge filter">
                 <button type="button" class="seg-btn" data-forge-filter="all" aria-pressed="true">All forges</button>
                 <button type="button" class="seg-btn" data-forge-filter="github" aria-pressed="false">GitHub</button>
+                <button type="button" class="seg-btn" data-forge-filter="gitlab" aria-pressed="false">GitLab</button>
                 <button type="button" class="seg-btn" data-forge-filter="gitea" aria-pressed="false">Gitea</button>
               </div>
             </div>
@@ -151,6 +152,7 @@ const pageData = JSON.stringify({
                 <span class="mono" style="font-size:0.8rem; font-weight:600;">Inherited &lt;owner&gt;/workshop-config</span>
                 <div class="seg-group mono">
                   <button type="button" class="seg-btn" data-org-cfg="github" aria-pressed="true">GitHub</button>
+                  <button type="button" class="seg-btn" data-org-cfg="gitlab" aria-pressed="false">GitLab</button>
                   <button type="button" class="seg-btn" data-org-cfg="gitea" aria-pressed="false">Gitea</button>
                   <button type="button" class="seg-btn" data-org-cfg="lodge" aria-pressed="false">Local lodge</button>
                 </div>
@@ -170,7 +172,7 @@ const pageData = JSON.stringify({
             </div>
             <div class="callout-card">
               <h3>This site is <span class="mono">example-web</span></h3>
-              <p>On GitHub, <span class="mono">livery-examples/example-web</span> deploys to <span class="mono">examples.livery.sh</span>. On self-hosted Gitea, the same commit deploys over SSH. In a local lodge, deploys land in the lodge preview server: run <span class="mono">fm lodge.open try-web --preview</span> to view it.</p>
+              <p>On GitHub, <span class="mono">livery-examples/example-web</span> deploys to <span class="mono">examples.livery.sh</span>. On self-hosted Gitea/GitLab, the same commit can deploy over SSH or Pages. In a local lodge, deploys land in the lodge preview server: run <span class="mono">fm lodge.open try-web --preview</span> to view it.</p>
             </div>
           </div>
         </div>
@@ -228,10 +230,12 @@ const pageData = JSON.stringify({
         doc: string;
       }
 
+      type ForgeName = "github" | "gitlab" | "gitea";
+
       interface HistoryRow {
         ts: string;
         day: string;
-        forge: "github" | "gitea";
+        forge: ForgeName;
         repo: string;
         workshop: string;
         ci: "pass" | "fail" | "running" | "skipped";
@@ -258,7 +262,7 @@ const pageData = JSON.stringify({
         allExtensions: string[];
         repos: ExampleRepoRaw[];
         presets: PresetInfo[];
-        orgConfigs: Record<"github" | "gitea" | "lodge", string>;
+        orgConfigs: Record<"github" | "gitlab" | "gitea" | "lodge", string>;
       };
 
       const ORG = catalog.org;
@@ -303,10 +307,10 @@ const pageData = JSON.stringify({
         releases: {} as Record<string, string>,
         query: "",
         windowDays: 30,
-        forgeFilter: "all" as "all" | "github" | "gitea",
+        forgeFilter: "all" as "all" | ForgeName,
         matrixTab: "extensions" as "extensions" | "presets",
         compareRepo: "example-python",
-        orgCfg: "github" as "github" | "gitea" | "lodge",
+        orgCfg: "github" as "github" | "gitlab" | "gitea" | "lodge",
         activeRow: null as HistoryRow | null,
       };
 
@@ -368,9 +372,16 @@ const pageData = JSON.stringify({
           .catch(() => {});
       }
 
+      function forgeDisplayName(forge: ForgeName, long = false): string {
+        if (forge === "github") return long ? "GitHub Actions" : "GitHub";
+        if (forge === "gitlab") return long ? "GitLab CI" : "GitLab";
+        return "Gitea (self-hosted)";
+      }
+
       function normalizeRow(raw: Record<string, unknown>): HistoryRow | null {
         const repo = typeof raw.repo === "string" ? raw.repo : "";
-        const forge = raw.forge === "github" || raw.forge === "gitea" ? raw.forge : null;
+        const forge: ForgeName | null =
+          raw.forge === "github" || raw.forge === "gitlab" || raw.forge === "gitea" ? raw.forge : null;
         const ts = typeof raw.ts === "string" ? raw.ts : "";
         if (!repo || !forge || !ts) return null;
         const normStatus = (v: unknown): HistoryRow["ci"] =>
@@ -385,12 +396,12 @@ const pageData = JSON.stringify({
           release: normStatus(raw.release),
           duration_s: typeof raw.duration_s === "number" ? raw.duration_s : null,
           failed_job: typeof raw.failed_job === "string" && raw.failed_job ? raw.failed_job : null,
-          url: forge === "github" ? safeExternalUrl(raw.url) : null,
+          url: forge === "github" || forge === "gitlab" ? safeExternalUrl(raw.url) : null,
           release_version: typeof raw.release_version === "string" ? raw.release_version : null,
         };
       }
 
-      function getLatestRow(repoId: string, forge: "github" | "gitea"): HistoryRow | null {
+      function getLatestRow(repoId: string, forge: ForgeName): HistoryRow | null {
         return state.latestMap.get(`${repoId}:${forge}`) || null;
       }
 
@@ -405,14 +416,14 @@ const pageData = JSON.stringify({
           const latestRows = [...state.latestMap.values()];
           const failing = latestRows.filter((r) => r.ci === "fail" || r.release === "fail");
           const reposPassing = REPOS.filter((repo) => {
-            const rows = (["github", "gitea"] as const)
+            const rows = (["github", "gitlab", "gitea"] as const)
               .map((f) => getLatestRow(repo.id, f))
               .filter((r): r is HistoryRow => r !== null);
             return rows.length > 0 && rows.every((r) => r.ci === "pass" && r.release !== "fail");
           }).length;
           const dotCls = failing.length > 0 ? "err" : "ok";
           const updated = state.updatedAt ? ` &middot; updated ${esc(fmtUtcShort(state.updatedAt))}` : "";
-          pill.innerHTML = `<span class="dot ${dotCls}"></span><span>${reposPassing} / ${REPOS.length} repositories passing across GitHub &amp; self-hosted Gitea</span><span class="muted">${updated}</span>`;
+          pill.innerHTML = `<span class="dot ${dotCls}"></span><span>${reposPassing} / ${REPOS.length} repositories passing across GitHub, GitLab &amp; self-hosted Gitea</span><span class="muted">${updated}</span>`;
         } else if (state.feedSource === "gh-fallback") {
           const ghRows = REPOS.map((r) => getLatestRow(r.id, "github")).filter((r): r is HistoryRow => r !== null);
           const passing = ghRows.filter((r) => r.ci === "pass").length;
@@ -494,6 +505,7 @@ const pageData = JSON.stringify({
         grid.innerHTML = REPOS.map((repo) => {
           const matches = repoMatches(repo, q);
           const ghRow = getLatestRow(repo.id, "github");
+          const glRow = getLatestRow(repo.id, "gitlab");
           const gtRow = getLatestRow(repo.id, "gitea");
           const lodgeCmd = `fm lodge.create https://github.com/${ORG}/${repo.id} --name=try-${repo.short} --into=/tmp/try-${repo.short} --runners='host*2'`;
 
@@ -512,7 +524,7 @@ const pageData = JSON.stringify({
               : `<span class="forge-badge ${cls}">${inner}</span>`;
           };
 
-          const relVer = state.releases[repo.id] || ghRow?.release_version || gtRow?.release_version || "";
+          const relVer = state.releases[repo.id] || ghRow?.release_version || glRow?.release_version || gtRow?.release_version || "";
           const relTag = relVer ? `<span class="forge-badge">${esc(relVer)}</span>` : "";
           const allSorted = [...repo.allExt].sort((a, b) => a.localeCompare(b));
 
@@ -526,6 +538,7 @@ const pageData = JSON.stringify({
                   </div>
                   <div class="forge-badges">
                     ${badgeHtml("GitHub", ghRow, true)}
+                    ${badgeHtml("GitLab", glRow, true)}
                     ${badgeHtml("Gitea", gtRow, false)}
                   </div>
                 </div>
@@ -616,14 +629,14 @@ const pageData = JSON.stringify({
         if (state.historyRows.length === 0) {
           const msg =
             state.feedSource === "gh-fallback"
-              ? "Live GitHub status badges above are loaded via the public GitHub Actions API. The 30/90-day multi-forge timeline (covering both GitHub and self-hosted Gitea) appears here automatically once <span class=\"mono\">/status/history.jsonl</span> is published."
-              : "No history rows published yet. Once scheduled canary runs publish <span class=\"mono\">/status/latest.json</span> and <span class=\"mono\">/status/history.jsonl</span>, the 30/90-day regression timeline for GitHub and self-hosted Gitea appears here automatically.";
+              ? "Live GitHub status badges above are loaded via the public GitHub Actions API. The 30/90-day multi-forge timeline (covering GitHub, GitLab, and self-hosted Gitea) appears here automatically once <span class=\"mono\">/status/history.jsonl</span> is published."
+              : "No history rows published yet. Once scheduled canary runs publish <span class=\"mono\">/status/latest.json</span> and <span class=\"mono\">/status/history.jsonl</span>, the 30/90-day regression timeline for GitHub, GitLab, and self-hosted Gitea appears here automatically.";
           panel.innerHTML = `<div class="empty-notice">${msg}</div>`;
           tableWrap.innerHTML = "";
           return;
         }
 
-        const forges: Array<"github" | "gitea"> = state.forgeFilter === "all" ? ["github", "gitea"] : [state.forgeFilter];
+        const forges: ForgeName[] = state.forgeFilter === "all" ? ["github", "gitlab", "gitea"] : [state.forgeFilter];
         const days = state.windowDays;
         const rowsByPair = new Map<string, HistoryRow[]>();
         for (const repo of REPOS) {
@@ -643,7 +656,7 @@ const pageData = JSON.stringify({
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.65rem;">
             <span class="dot ${curOk ? "ok" : "err"}"></span>
             <strong class="mono">${esc(cur.repo)}</strong>
-            <span class="muted mono">${cur.forge === "github" ? "GitHub" : "Gitea (self-hosted)"}</span>
+            <span class="muted mono">${forgeDisplayName(cur.forge)}</span>
             <span class="mono">${esc(cur.day)}</span>
             ${cur.workshop ? `<span class="mono muted">workshop ${esc(cur.workshop)}</span>` : ""}
             <span class="mono ${cur.ci === "pass" ? "ok" : "err"}">CI: ${esc(cur.ci)}</span>
@@ -679,7 +692,7 @@ const pageData = JSON.stringify({
               <div class="history-row">
                 <div class="h-meta">
                   <span class="h-repo">${esc(repo.id)}</span>
-                  <span class="h-forge mono">${forge === "github" ? "GitHub Actions" : "Gitea (self-hosted)"}</span>
+                  <span class="h-forge mono">${forgeDisplayName(forge, true)}</span>
                 </div>
                 <div class="bars" style="grid-template-columns: repeat(${pairRows.length}, minmax(0, 1fr));">
                   ${barsHtml}
@@ -730,7 +743,7 @@ const pageData = JSON.stringify({
                 <tr>
                   <td class="tabular">${esc(r.day)}</td>
                   <td><strong>${esc(r.repo)}</strong></td>
-                  <td class="muted">${r.forge === "github" ? "GitHub" : "Gitea (self-hosted)"}</td>
+                  <td class="muted">${forgeDisplayName(r.forge)}</td>
                   <td>${esc(r.workshop || "--")}</td>
                   <td class="${r.ci === "pass" ? "ok" : "err"}">${esc(r.ci)}</td>
                   <td class="${r.release === "pass" ? "ok" : r.release === "fail" ? "err" : "muted"}">${esc(r.release)}</td>
@@ -1049,7 +1062,7 @@ const pageData = JSON.stringify({
       document.querySelectorAll<HTMLButtonElement>("[data-forge-filter]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const val = btn.dataset.forgeFilter;
-          if (val === "all" || val === "github" || val === "gitea") {
+          if (val === "all" || val === "github" || val === "gitlab" || val === "gitea") {
             state.forgeFilter = val;
             document.querySelectorAll<HTMLButtonElement>("[data-forge-filter]").forEach((b) =>
               b.setAttribute("aria-pressed", String(b === btn)),
@@ -1080,7 +1093,7 @@ const pageData = JSON.stringify({
       document.querySelectorAll<HTMLButtonElement>("[data-org-cfg]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const val = btn.dataset.orgCfg;
-          if (val === "github" || val === "gitea" || val === "lodge") {
+          if (val === "github" || val === "gitlab" || val === "gitea" || val === "lodge") {
             state.orgCfg = val;
             document.querySelectorAll<HTMLButtonElement>("[data-org-cfg]").forEach((b) =>
               b.setAttribute("aria-pressed", String(b === btn)),
