@@ -3,7 +3,7 @@ revision = 3
 requires-python = ">=3.11"
 
 [options]
-exclude-newer = "2026-11-17T16:43:00.516978Z"
+exclude-newer = "2026-11-17T18:31:53.785245Z"
 exclude-newer-span = "P30D"
 
 [options.exclude-newer-package]
@@ -236,11 +236,11 @@ wheels = [
 
 [[package]]
 name = "livery-forge"
-version = "0.15.2"
+version = "0.15.3"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/2c/13/20b71dcc099470060f6e00800c89eae71d7d4a4696da903b0d19e2fa4772/livery_forge-0.15.2.tar.gz", hash = "sha256:3300f6599ded52b28d589c3d3145e989094d4d79d9d6b61a6df124b48a181e7f", size = 195541, upload-time = "2026-12-17T16:39:38.954Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1b/ac/299940e9bf1112631ec4d3abe2e2653379fecb7ff99df140cabcaccbab8d/livery_forge-0.15.3.tar.gz", hash = "sha256:e08a2758824eeb45072afee82a723de8123896b15b9ef61fad2e8661bf6c1fc5", size = 195100, upload-time = "2026-12-17T18:31:04.902Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/11/dd/45bbaac57c3773b2390fd03a25e89aad710b10d90767dfd3d18297a22b89/livery_forge-0.15.2-py3-none-any.whl", hash = "sha256:8d8a19fc0fd1062419b47e3e80cc53d74b8fa23ed47ab5dbff10d576d9d7af3f", size = 212508, upload-time = "2026-12-17T16:39:37.074Z" },
+    { url = "https://files.pythonhosted.org/packages/68/39/fd21561d64bb105deffd87c2daec4d5577b8fe97cd6c17d8a278ee8a3c0d/livery_forge-0.15.3-py3-none-any.whl", hash = "sha256:71ed7ab349b43194aee8d77608512d1ab5d6ac9f2818a083102ed97a14d3ae85", size = 212010, upload-time = "2026-12-17T18:31:03.886Z" },
 ]
 
 [[package]]

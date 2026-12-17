@@ -674,7 +674,7 @@ const pageData = JSON.stringify({
             ${
               cur.url
                 ? `<a href="${esc(cur.url)}" class="btn-ghost mono">View workflow run &#8599;</a>`
-                : `<span class="mono muted" style="font-size:0.74rem;">Self-hosted runner (URL redacted)</span>`
+                : `<span class="btn-ghost btn-ghost-muted mono" aria-disabled="true">Self-hosted runner (URL redacted)</span>`
             }
           </div>
         `;
