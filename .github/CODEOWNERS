@@ -10,6 +10,9 @@
 /setup.sh @willemkokke
 /tasks.py @willemkokke
 /pyproject.toml @willemkokke
+/uv.toml @willemkokke
 /uv.lock @willemkokke
 /toolroom.lock @willemkokke
 /.repo.env @willemkokke
+/.workshop-governance.toml @willemkokke
+/.workshop-pins/ @willemkokke

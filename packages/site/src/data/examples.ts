@@ -13,6 +13,7 @@ export interface ExampleRepo {
   readonly highlights: readonly string[];
   readonly liveUrl: string | null;
   readonly liveLabel: string | null;
+  readonly gitlabLiveUrl?: string | null;
   readonly workshopToml: string;
 }
 
@@ -104,7 +105,8 @@ export const REPOS: readonly ExampleRepo[] = [
       "auto-balance + speed-marks",
     ],
     liveUrl: "https://livery-examples.github.io/example-python/",
-    liveLabel: "Live docs",
+    liveLabel: "GitHub docs",
+    gitlabLiveUrl: "https://livery-examples.gitlab.io/example-python/",
     workshopToml: `[workspace]
 name = "example-python"
 description = "Pure-Python monorepo example exercising Python, docs, quality, workflow, issues, queue, agents, and launcher extensions."
@@ -310,6 +312,33 @@ runners = ["linux"]
 required-context = "gate"
 main-check = "if-unproved"
 
+[[destinations.bucket]]
+name = "examples-site"
+path = "packages/site/dist"
+provider = "cloudflare-r2"
+hosts = ["github-actions"]
+immutable = ["_astro/*"]
+last = ["index.html"]
+delete-stale = false
+options = { bucket = "examples-livery-sh" }
+
+[[destinations.bucket]]
+name = "examples-status"
+path = "dist/status"
+provider = "cloudflare-r2"
+trigger = "scheduled"
+build-task = "status.collect"
+prefix = "status"
+last = ["history.jsonl", "latest.json"]
+cache-mutable = "public, max-age=60"
+delete-stale = false
+options = { bucket = "examples-livery-sh" }
+
+[[destinations.site]]
+name = "site"
+path = "packages/site/dist"
+provider = "ssh"
+
 [[ci.tasks]]
 trigger = "scheduled"
 task = "workflow.canary"
@@ -337,7 +366,8 @@ once = true`,
     ],
     highlights: ["self-hosted extension", "custom [headers] schema", "proved --fix step", "fm headers.check"],
     liveUrl: "https://livery-examples.github.io/example-extension/",
-    liveLabel: "Live docs",
+    liveLabel: "GitHub docs",
+    gitlabLiveUrl: "https://livery-examples.gitlab.io/example-extension/",
     workshopToml: `[workspace]
 name = "example-extension"
 description = "Self-hosted custom workshop extension (spdx-headers) and branded CLI example."

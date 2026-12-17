@@ -31,8 +31,21 @@ main-check = "if-unproved"
 name = "examples-site"
 path = "packages/site/dist"
 provider = "cloudflare-r2"
+hosts = ["github-actions"]
 immutable = ["_astro/*"]
 last = ["index.html"]
+delete-stale = false
+options = { bucket = "examples-livery-sh" }
+
+[[destinations.bucket]]
+name = "examples-status"
+path = "dist/status"
+provider = "cloudflare-r2"
+trigger = "scheduled"
+build-task = "status.collect"
+prefix = "status"
+last = ["history.jsonl", "latest.json"]
+cache-mutable = "public, max-age=60"
 delete-stale = false
 options = { bucket = "examples-livery-sh" }
 
