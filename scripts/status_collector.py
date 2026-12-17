@@ -127,6 +127,12 @@ def _read_uv_lock_version(
     return _extract_workshop_version(text)
 
 
+def _run_ts(run: Any) -> str:
+    return _normalize_ts(
+        run.completed_at or run.started_at or run.created_at
+    )
+
+
 def _pick_decisive_run(
     runs: tuple[Any, ...],
     *,
@@ -149,6 +155,22 @@ def _pick_decisive_run(
             if not wf and want_workflow != "ci.yml":
                 continue
         if require_main and run.ref and run.ref != "main":
+            continue
+        return run
+    return None
+
+
+def _pick_scheduled_run(runs: tuple[Any, ...]) -> Any | None:
+    """Return the latest completed decisive scheduled.yml run on main."""
+    for run in runs:
+        if run.status != "completed":
+            continue
+        if run.conclusion not in DECISIVE_CONCLUSIONS:
+            continue
+        wf = (run.workflow or "").rsplit("/", 1)[-1]
+        if wf != "scheduled.yml" and run.event != "schedule":
+            continue
+        if run.ref and run.ref != "main":
             continue
         return run
     return None
@@ -251,21 +273,48 @@ def collect_forge_rows(root: Path) -> tuple[str, list[dict[str, Any]]]:
         ci_run = _pick_decisive_run(
             ci_runs, want_workflow="ci.yml", require_main=True
         )
+        try:
+            sched_runs = repo.checks.runs(workflow="scheduled.yml", limit=15)
+        except Exception:
+            sched_runs = ()
+        scheduled_run = _pick_scheduled_run(sched_runs)
 
-        primary = release_run or ci_run
-        if primary is None:
+        if release_run is None and ci_run is None and scheduled_run is None:
             continue
 
-        ci_verdict = (
-            "pass"
-            if (ci_run is not None and ci_run.conclusion == "success")
-            or (ci_run is None and release_run is not None)
-            else "fail"
+        ci_ts = _run_ts(ci_run) if ci_run is not None else ""
+        scheduled_failed_newer = (
+            scheduled_run is not None
+            and scheduled_run.conclusion == "failure"
+            and _run_ts(scheduled_run) > ci_ts
         )
+        ci_ok = (
+            not scheduled_failed_newer
+            and (
+                (ci_run is not None and ci_run.conclusion == "success")
+                or (ci_run is None and release_run is not None)
+            )
+        )
+        ci_verdict = "pass" if ci_ok else "fail"
         if release_run is not None:
             release_verdict = "pass" if release_run.conclusion == "success" else "fail"
         else:
             release_verdict = "skipped"
+
+        if scheduled_failed_newer:
+            primary = scheduled_run
+        elif ci_run is not None and ci_run.conclusion == "failure":
+            primary = ci_run
+        elif release_run is not None and release_run.conclusion == "failure":
+            primary = release_run
+        else:
+            candidates = [r for r in (ci_run, release_run) if r is not None]
+            primary = (
+                max(candidates, key=_run_ts)
+                if candidates
+                else scheduled_run
+            )
+        assert primary is not None
 
         dur, failed_job = _run_duration_and_failed_job(repo, primary)
         workshop_ver = _read_uv_lock_version(
@@ -285,9 +334,7 @@ def collect_forge_rows(root: Path) -> tuple[str, list[dict[str, Any]]]:
             and primary.url.startswith("https://")
             else None
         )
-        ts = _normalize_ts(
-            primary.completed_at or primary.started_at or primary.created_at
-        )
+        ts = _run_ts(primary)
         rows.append(
             {
                 "ts": ts,
