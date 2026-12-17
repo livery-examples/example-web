@@ -61,7 +61,10 @@ const pageData = JSON.stringify({
               <h2>Browse all four working workspaces</h2>
               <p>Filter by extension, package preset, or feature. Open any <span class="mono">workshop.toml</span> or spin up a disposable local copy with <span class="mono">fm lodge.create</span>.</p>
             </div>
-            <a href={`https://github.com/${GITHUB_ORG}`} class="btn-ghost mono">github.com/{GITHUB_ORG} &#8599;</a>
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+              <a href={`https://github.com/${GITHUB_ORG}`} class="btn-ghost mono">github.com/{GITHUB_ORG} &#8599;</a>
+              <a href={`https://gitlab.com/${GITHUB_ORG}`} class="btn-ghost mono">gitlab.com/{GITHUB_ORG} &#8599;</a>
+            </div>
           </div>
 
           <div class="filter-bar">
@@ -215,6 +218,7 @@ const pageData = JSON.stringify({
         highlights: string[];
         liveUrl: string | null;
         liveLabel: string | null;
+        gitlabLiveUrl?: string | null;
         workshopToml: string;
       }
 
@@ -587,7 +591,9 @@ const pageData = JSON.stringify({
                 <div class="repo-links">
                   <button type="button" class="btn-ghost mono" data-open-toml="${esc(repo.id)}">Inspect workshop.toml</button>
                   <a href="https://github.com/${ORG}/${repo.id}" class="btn-ghost">GitHub &#8599;</a>
+                  <a href="https://gitlab.com/${ORG}/${repo.id}" class="btn-ghost">GitLab &#8599;</a>
                   ${repo.liveUrl ? `<a href="${esc(repo.liveUrl)}" class="btn-ghost">${esc(repo.liveLabel)} &#8599;</a>` : ""}
+                  ${repo.gitlabLiveUrl ? `<a href="${esc(repo.gitlabLiveUrl)}" class="btn-ghost">GitLab docs &#8599;</a>` : ""}
                 </div>
                 <span class="mono muted" style="font-size:0.7rem;">${esc(repo.highlights.slice(0, 2).join(" · "))}</span>
               </div>

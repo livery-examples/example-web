@@ -20,11 +20,15 @@ jobs:
   # off cadence or whose if-changed head has not moved since the last
   # verdict does not start; a dispatch by hand runs regardless.
   due:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     outputs:
       scheduled: ${{ steps.due.outputs.scheduled }}
       suite: ${{ steps.due.outputs.suite }}
       scheduled-write: ${{ steps.due.outputs.scheduled-write }}
+      scheduled-build-examples-status: ${{ steps.due.outputs.scheduled-build-examples-status }}
+      scheduled-deploy-cloudflare-r2: ${{ steps.due.outputs.scheduled-deploy-cloudflare-r2 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fetch workshop-config
@@ -33,15 +37,21 @@ jobs:
           WORKSHOP_CONFIG_CACHE_DIR: ${{ runner.temp }}/workshop-config
           _WC_TOKEN: ${{ github.token }}
         run: |
-          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|[^A-Za-z0-9]|_|g' | tr '[:lower:]' '[:upper:]')
+          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|_|__U|g; s|-|__H|g; s|[^A-Za-z0-9_]|_|g' | tr '[:lower:]' '[:upper:]')
           _dest="$WORKSHOP_CONFIG_CACHE_DIR/$_qual/livery-examples/workshop-config"
           mkdir -p "$(dirname "$_dest")"
           _url="${GITHUB_SERVER_URL%/}/livery-examples/workshop-config.git"
-          if [ -n "${_WC_TOKEN:-}" ]; then
-            _url=$(printf '%s' "$_url" | sed -E "s|^(https?://)|\1oauth2:${_WC_TOKEN}@|")
-          fi
+          _origin=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^(https?://[^/]+).*|\1|')
           if [ ! -d "$_dest/.git" ]; then
-            git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            if [ -n "${_WC_TOKEN:-}" ]; then
+              _b64=$(printf 'oauth2:%s' "$_WC_TOKEN" | base64 | tr -d '\r\n')
+              GIT_CONFIG_COUNT=1 \
+              GIT_CONFIG_KEY_0="http.${_origin}.extraHeader" \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: Basic ${_b64}" \
+              git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            else
+              git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            fi
           fi
           echo "WORKSHOP_CONFIG_CACHE_DIR=$WORKSHOP_CONFIG_CACHE_DIR" >> "$GITHUB_ENV"
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
@@ -89,15 +99,21 @@ jobs:
           WORKSHOP_CONFIG_CACHE_DIR: ${{ runner.temp }}/workshop-config
           _WC_TOKEN: ${{ secrets.FORGE_TOKEN || github.token }}
         run: |
-          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|[^A-Za-z0-9]|_|g' | tr '[:lower:]' '[:upper:]')
+          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|_|__U|g; s|-|__H|g; s|[^A-Za-z0-9_]|_|g' | tr '[:lower:]' '[:upper:]')
           _dest="$WORKSHOP_CONFIG_CACHE_DIR/$_qual/livery-examples/workshop-config"
           mkdir -p "$(dirname "$_dest")"
           _url="${GITHUB_SERVER_URL%/}/livery-examples/workshop-config.git"
-          if [ -n "${_WC_TOKEN:-}" ]; then
-            _url=$(printf '%s' "$_url" | sed -E "s|^(https?://)|\1oauth2:${_WC_TOKEN}@|")
-          fi
+          _origin=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^(https?://[^/]+).*|\1|')
           if [ ! -d "$_dest/.git" ]; then
-            git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            if [ -n "${_WC_TOKEN:-}" ]; then
+              _b64=$(printf 'oauth2:%s' "$_WC_TOKEN" | base64 | tr -d '\r\n')
+              GIT_CONFIG_COUNT=1 \
+              GIT_CONFIG_KEY_0="http.${_origin}.extraHeader" \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: Basic ${_b64}" \
+              git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            else
+              git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            fi
           fi
           echo "WORKSHOP_CONFIG_CACHE_DIR=$WORKSHOP_CONFIG_CACHE_DIR" >> "$GITHUB_ENV"
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
@@ -143,15 +159,21 @@ jobs:
           WORKSHOP_CONFIG_CACHE_DIR: ${{ runner.temp }}/workshop-config
           _WC_TOKEN: ${{ github.token }}
         run: |
-          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|[^A-Za-z0-9]|_|g' | tr '[:lower:]' '[:upper:]')
+          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|_|__U|g; s|-|__H|g; s|[^A-Za-z0-9_]|_|g' | tr '[:lower:]' '[:upper:]')
           _dest="$WORKSHOP_CONFIG_CACHE_DIR/$_qual/livery-examples/workshop-config"
           mkdir -p "$(dirname "$_dest")"
           _url="${GITHUB_SERVER_URL%/}/livery-examples/workshop-config.git"
-          if [ -n "${_WC_TOKEN:-}" ]; then
-            _url=$(printf '%s' "$_url" | sed -E "s|^(https?://)|\1oauth2:${_WC_TOKEN}@|")
-          fi
+          _origin=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^(https?://[^/]+).*|\1|')
           if [ ! -d "$_dest/.git" ]; then
-            git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            if [ -n "${_WC_TOKEN:-}" ]; then
+              _b64=$(printf 'oauth2:%s' "$_WC_TOKEN" | base64 | tr -d '\r\n')
+              GIT_CONFIG_COUNT=1 \
+              GIT_CONFIG_KEY_0="http.${_origin}.extraHeader" \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: Basic ${_b64}" \
+              git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            else
+              git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            fi
           fi
           echo "WORKSHOP_CONFIG_CACHE_DIR=$WORKSHOP_CONFIG_CACHE_DIR" >> "$GITHUB_ENV"
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
@@ -198,15 +220,21 @@ jobs:
           WORKSHOP_CONFIG_CACHE_DIR: ${{ runner.temp }}/workshop-config
           _WC_TOKEN: ${{ secrets.FORGE_TOKEN || github.token }}
         run: |
-          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|[^A-Za-z0-9]|_|g' | tr '[:lower:]' '[:upper:]')
+          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|_|__U|g; s|-|__H|g; s|[^A-Za-z0-9_]|_|g' | tr '[:lower:]' '[:upper:]')
           _dest="$WORKSHOP_CONFIG_CACHE_DIR/$_qual/livery-examples/workshop-config"
           mkdir -p "$(dirname "$_dest")"
           _url="${GITHUB_SERVER_URL%/}/livery-examples/workshop-config.git"
-          if [ -n "${_WC_TOKEN:-}" ]; then
-            _url=$(printf '%s' "$_url" | sed -E "s|^(https?://)|\1oauth2:${_WC_TOKEN}@|")
-          fi
+          _origin=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^(https?://[^/]+).*|\1|')
           if [ ! -d "$_dest/.git" ]; then
-            git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            if [ -n "${_WC_TOKEN:-}" ]; then
+              _b64=$(printf 'oauth2:%s' "$_WC_TOKEN" | base64 | tr -d '\r\n')
+              GIT_CONFIG_COUNT=1 \
+              GIT_CONFIG_KEY_0="http.${_origin}.extraHeader" \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: Basic ${_b64}" \
+              git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            else
+              git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            fi
           fi
           echo "WORKSHOP_CONFIG_CACHE_DIR=$WORKSHOP_CONFIG_CACHE_DIR" >> "$GITHUB_ENV"
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
@@ -224,3 +252,112 @@ jobs:
         env:
           FORGE_TOKEN: ${{ secrets.FORGE_TOKEN || secrets.GITHUB_TOKEN }}
         run: fm ci.run --trigger=scheduled --job=scheduled-write
+  # Run status.collect so scheduled destination jobs can deploy
+  # dist/status.
+  scheduled-build-examples-status:
+    if: needs.due.outputs.scheduled-build-examples-status == 'true'
+    needs: [due]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fetch workshop-config
+        shell: bash
+        env:
+          WORKSHOP_CONFIG_CACHE_DIR: ${{ runner.temp }}/workshop-config
+          _WC_TOKEN: ${{ github.token }}
+        run: |
+          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|_|__U|g; s|-|__H|g; s|[^A-Za-z0-9_]|_|g' | tr '[:lower:]' '[:upper:]')
+          _dest="$WORKSHOP_CONFIG_CACHE_DIR/$_qual/livery-examples/workshop-config"
+          mkdir -p "$(dirname "$_dest")"
+          _url="${GITHUB_SERVER_URL%/}/livery-examples/workshop-config.git"
+          _origin=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^(https?://[^/]+).*|\1|')
+          if [ ! -d "$_dest/.git" ]; then
+            if [ -n "${_WC_TOKEN:-}" ]; then
+              _b64=$(printf 'oauth2:%s' "$_WC_TOKEN" | base64 | tr -d '\r\n')
+              GIT_CONFIG_COUNT=1 \
+              GIT_CONFIG_KEY_0="http.${_origin}.extraHeader" \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: Basic ${_b64}" \
+              git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            else
+              git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            fi
+          fi
+          echo "WORKSHOP_CONFIG_CACHE_DIR=$WORKSHOP_CONFIG_CACHE_DIR" >> "$GITHUB_ENV"
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: "0.13.12"
+          enable-cache: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/footman/toolroom
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('toolroom.lock') }}
+          restore-keys: tools-${{ runner.os }}-${{ runner.arch }}-
+      - name: Enter the workspace
+        run: bash setup.sh github
+      - name: Scheduled-build-examples-status
+        env:
+          FORGE_TOKEN: ${{ secrets.FORGE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: fm ci.run --trigger=scheduled --job=scheduled-build-examples-status
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dest-scheduled-examples-status
+          path: |
+            dist/status
+          if-no-files-found: ignore
+  # Deploy cloudflare-r2 destination target(s) in Tier 1 isolation on the
+  # scheduled trigger.
+  scheduled-deploy-cloudflare-r2:
+    if: needs.due.outputs.scheduled-deploy-cloudflare-r2 == 'true'
+    needs: [due, scheduled-build-examples-status]
+    permissions:
+      contents: read
+    environment: cloudflare
+    concurrency:
+      group: scheduled-deploy-cloudflare-r2
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch workshop-config
+        shell: bash
+        env:
+          WORKSHOP_CONFIG_CACHE_DIR: ${{ runner.temp }}/workshop-config
+          _WC_TOKEN: ${{ secrets.FORGE_TOKEN || github.token }}
+        run: |
+          _qual=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^https?://||; s|/$||; s|_|__U|g; s|-|__H|g; s|[^A-Za-z0-9_]|_|g' | tr '[:lower:]' '[:upper:]')
+          _dest="$WORKSHOP_CONFIG_CACHE_DIR/$_qual/livery-examples/workshop-config"
+          mkdir -p "$(dirname "$_dest")"
+          _url="${GITHUB_SERVER_URL%/}/livery-examples/workshop-config.git"
+          _origin=$(printf '%s' "$GITHUB_SERVER_URL" | sed -E 's|^(https?://[^/]+).*|\1|')
+          if [ ! -d "$_dest/.git" ]; then
+            if [ -n "${_WC_TOKEN:-}" ]; then
+              _b64=$(printf 'oauth2:%s' "$_WC_TOKEN" | base64 | tr -d '\r\n')
+              GIT_CONFIG_COUNT=1 \
+              GIT_CONFIG_KEY_0="http.${_origin}.extraHeader" \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: Basic ${_b64}" \
+              git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            else
+              git -c credential.helper= clone --depth=1 "$_url" "$_dest" || true
+            fi
+          fi
+          echo "WORKSHOP_CONFIG_CACHE_DIR=$WORKSHOP_CONFIG_CACHE_DIR" >> "$GITHUB_ENV"
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: "0.13.12"
+          enable-cache: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: dest-scheduled-examples-status*
+          path: dist/status
+          merge-multiple: true
+      - name: Scheduled-deploy-cloudflare-r2
+        env:
+          CLOUDFLARE_R2_TOKEN: ${{ secrets.CLOUDFLARE_R2_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: _t1="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/livery-t1-$$" && uv venv --no-config "$_t1" && uv pip install --no-config --default-index https://pypi.org/simple --require-hashes --no-deps --python "$_t1" -r .workshop-pins/livery-extensions-cloudflare.txt && uv run --no-config --no-project --python "$_t1" -- python -I -m livery.extensions.cloudflare._entry --kind=r2 --target=examples-status
