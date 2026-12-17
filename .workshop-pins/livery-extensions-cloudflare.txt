@@ -63,9 +63,9 @@ livery-extensions-cloudflare==0.3.0 \
 livery-footman==0.66.0 \
     --hash=sha256:74ba6e47026f7a51adb79516acba1d37483d58cc79d1f8496a95600b4c5c08d7 \
     --hash=sha256:ec50e340ac43b110496f36ea1ace43bfb700d6f9e96d4a3f2d3aec4bb9241c21
-livery-forge==0.15.2 \
-    --hash=sha256:3300f6599ded52b28d589c3d3145e989094d4d79d9d6b61a6df124b48a181e7f \
-    --hash=sha256:8d8a19fc0fd1062419b47e3e80cc53d74b8fa23ed47ab5dbff10d576d9d7af3f
+livery-forge==0.15.3 \
+    --hash=sha256:71ed7ab349b43194aee8d77608512d1ab5d6ac9f2818a083102ed97a14d3ae85 \
+    --hash=sha256:e08a2758824eeb45072afee82a723de8123896b15b9ef61fad2e8661bf6c1fc5
 livery-git==0.7.0 \
     --hash=sha256:5aaab027709e9b51cb304416c94a47dbb5df17802d7f1afe8c991306b2ffe298 \
     --hash=sha256:d5b616609372f6f1cc4a651b0459f0257ae86855445497cdc546255b7c278970
