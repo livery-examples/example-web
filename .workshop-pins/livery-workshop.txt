@@ -167,9 +167,9 @@ livery-toolroom==0.16.0 \
 livery-toolroom-env==0.5.3 \
     --hash=sha256:4b34cb4e88901aa8d75d6dd8ac26996426493dfc0afbb8aa93a2544409bdaafe \
     --hash=sha256:af651802fefb9fccad64676dd65e37d8646fe7297f3560101673dda8f9d27898
-livery-workshop==0.22.1 \
-    --hash=sha256:83cb408e42e04031a17cf6ede63c8e5f6fc3b1246bdca617bf689edbe66d5323 \
-    --hash=sha256:f7019326238ddbf36688cc445176cf2769a94a9322a4afd4f6a080104cfaa576
+livery-workshop==0.22.2 \
+    --hash=sha256:cbc46e7208bb33d07b4edf397a57c2defc5ba82ff7440c00852a0a20500a7f4b \
+    --hash=sha256:f9ed7401b508c56c8595a6bdde321814934e3652905e5fc0210855c12438199a
 minijinja==3.1.0 \
     --hash=sha256:08f14a624cf3cda510a967bcd46044536322ea37a3a327e4cf66e74d6eb2395f \
     --hash=sha256:0bad3ed81e9116f28e7eb45b3ff362d4eb6179b1f3e390c32cdd81db60581a4f \
