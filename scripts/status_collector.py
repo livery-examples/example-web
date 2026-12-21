@@ -35,7 +35,17 @@ SITE_ONLY_REPOS: frozenset[str] = frozenset({"example-web"})
 ALL_FORGES: tuple[str, ...] = ("github", "gitlab", "gitea")
 PUBLIC_SHARDS_BASE = "https://examples.livery.sh/status/shards"
 DECISIVE_CONCLUSIONS: frozenset[str] = frozenset({"success", "failure"})
-IGNORED_WORKFLOWS: frozenset[str] = frozenset({"queue.yml", "scheduled.yml"})
+IGNORED_WORKFLOWS: frozenset[str] = frozenset(
+    {
+        "audit.yml",
+        "govern.yml",
+        "maintenance.yml",
+        "pages.yml",
+        "queue.yml",
+        "scheduled.yml",
+        "warm-cache.yml",
+    }
+)
 IGNORED_EVENTS: frozenset[str] = frozenset(
     {"pull_request", "pull_request_target", "merge_request_event", "schedule"}
 )
@@ -147,7 +157,7 @@ def _pick_decisive_run(
         if run.event in IGNORED_EVENTS:
             continue
         wf = (run.workflow or "").rsplit("/", 1)[-1]
-        if wf in IGNORED_WORKFLOWS:
+        if wf in IGNORED_WORKFLOWS or wf.startswith("deploy-"):
             continue
         if want_workflow:
             if wf and wf != want_workflow:
@@ -160,15 +170,17 @@ def _pick_decisive_run(
     return None
 
 
-def _pick_scheduled_run(runs: tuple[Any, ...]) -> Any | None:
-    """Return the latest completed decisive scheduled.yml run on main."""
+def _pick_scheduled_run(
+    runs: tuple[Any, ...], *, workflow_name: str = "maintenance.yml"
+) -> Any | None:
+    """Return the latest completed decisive maintenance/scheduled run on main."""
     for run in runs:
         if run.status != "completed":
             continue
         if run.conclusion not in DECISIVE_CONCLUSIONS:
             continue
         wf = (run.workflow or "").rsplit("/", 1)[-1]
-        if wf != "scheduled.yml" and run.event != "schedule":
+        if wf != workflow_name and run.event != "schedule":
             continue
         if run.ref and run.ref != "main":
             continue
@@ -273,11 +285,17 @@ def collect_forge_rows(root: Path) -> tuple[str, list[dict[str, Any]]]:
         ci_run = _pick_decisive_run(
             ci_runs, want_workflow="ci.yml", require_main=True
         )
-        try:
-            sched_runs = repo.checks.runs(workflow="scheduled.yml", limit=15)
-        except Exception:
-            sched_runs = ()
-        scheduled_run = _pick_scheduled_run(sched_runs)
+        scheduled_run = None
+        for sched_wf in ("maintenance.yml", "scheduled.yml"):
+            try:
+                sched_runs = repo.checks.runs(workflow=sched_wf, limit=15)
+            except Exception:
+                sched_runs = ()
+            candidate = _pick_scheduled_run(sched_runs, workflow_name=sched_wf)
+            if candidate is not None and (
+                scheduled_run is None or _run_ts(candidate) > _run_ts(scheduled_run)
+            ):
+                scheduled_run = candidate
 
         if release_run is None and ci_run is None and scheduled_run is None:
             continue

@@ -102,7 +102,7 @@ export const REPOS: readonly ExampleRepo[] = [
       "batched queue",
       "examples.pytest",
       "CODEOWNERS",
-      "auto-balance + speed-marks",
+      "auto-balance",
     ],
     liveUrl: "https://livery-examples.github.io/example-python/",
     liveLabel: "GitHub docs",
@@ -166,16 +166,14 @@ store = "releases"
 runners = ["linux", "macos", "windows"]
 pull-request-runners = ["linux"]
 auto-balance = true
-speed-marks = true
 required-context = "gate"
 main-check = "if-unproved"
 
 [[ci.tasks]]
-trigger = "scheduled"
+trigger = "maintenance"
 task = "workflow.canary"
 args = ["--armed", "--release", "--keep-releases=5"]
-access = "write"
-once = true`,
+access = "write"`,
   },
   {
     id: "example-native",
@@ -261,11 +259,10 @@ required-context = "gate"
 main-check = "if-unproved"
 
 [[ci.tasks]]
-trigger = "scheduled"
+trigger = "maintenance"
 task = "workflow.canary"
 args = ["--armed", "--release", "--keep-releases=5"]
-access = "write"
-once = true`,
+access = "write"`,
   },
   {
     id: "example-web",
@@ -340,11 +337,10 @@ path = "packages/site/dist"
 provider = "ssh"
 
 [[ci.tasks]]
-trigger = "scheduled"
+trigger = "maintenance"
 task = "workflow.canary"
 args = ["--armed", "--release", "--keep-releases=5"]
-access = "write"
-once = true`,
+access = "write"`,
   },
   {
     id: "example-extension",
@@ -413,11 +409,10 @@ required-context = "gate"
 main-check = "if-unproved"
 
 [[ci.tasks]]
-trigger = "scheduled"
+trigger = "maintenance"
 task = "workflow.canary"
 args = ["--armed", "--release", "--keep-releases=5"]
-access = "write"
-once = true`,
+access = "write"`,
   },
 ];
 
