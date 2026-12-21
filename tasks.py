@@ -13,20 +13,14 @@ its own or a plugin it mounts by hand.
 
 # -- workshop: region tasks, yours to edit; the render keeps it --
 from pathlib import Path
-from typing import Annotated
 
-from livery.footman import doc, group
+from livery.footman import dry_run, group
 
 status = group("status", "Version-verification status feed tasks.")
 
 
-@status.task(name="collect")
-def status_collect(
-    dry_run: Annotated[
-        bool,
-        doc("Collect rows and print latest.json without writing dist/status."),
-    ] = False,
-) -> None:
+@status.task(name="collect", rehearse=True)
+def status_collect() -> None:
     """Collect this forge's example status rows and build dist/status."""
     import sys
 
@@ -36,5 +30,5 @@ def status_collect(
         sys.path.insert(0, scripts_dir)
     from status_collector import build_status_bundle
 
-    build_status_bundle(root, dry_run=dry_run)
+    build_status_bundle(root, dry_run=dry_run())
 # -- workshop: end tasks --

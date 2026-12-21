@@ -55,8 +55,7 @@ path = "packages/site/dist"
 provider = "ssh"
 
 [[ci.tasks]]
-trigger = "scheduled"
+trigger = "maintenance"
 task = "workflow.canary"
 args = ["--armed", "--release", "--keep-releases=5"]
 access = "write"
-once = true

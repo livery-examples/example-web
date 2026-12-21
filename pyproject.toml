@@ -23,6 +23,7 @@ default-groups = ["dev", "docs"]
 exclude-newer = "30d"
 
 [tool.uv.exclude-newer-package]
+"livery-ci" = false
 "livery-extensions-astro" = false
 "livery-extensions-cloudflare" = false
 "livery-extensions-queue" = false
