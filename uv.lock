@@ -1,28 +1,28 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 
 [options]
-exclude-newer = "2026-11-21T19:16:34.108782Z"
+exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
 exclude-newer-span = "P30D"
 
 [options.exclude-newer-package]
-livery-git = false
 livery-ci = false
-livery-toolroom = false
-livery-toolroom-env = false
-livery-footman = false
-livery-extensions-workflow = false
-livery-extensions-queue = false
-livery-extensions-typos = false
-livery-forge = false
 livery-extensions-astro = false
 livery-extensions-cloudflare = false
-livery-toolroom-registry = false
-livery-strongroom = false
+livery-extensions-queue = false
 livery-extensions-rumdl = false
-livery-lodge = false
 livery-extensions-ssh = false
+livery-extensions-typos = false
+livery-extensions-workflow = false
+livery-footman = false
+livery-forge = false
+livery-git = false
+livery-lodge = false
+livery-strongroom = false
+livery-toolroom = false
+livery-toolroom-env = false
+livery-toolroom-registry = false
 livery-workshop = false
 
 [[package]]
@@ -195,6 +195,7 @@ wheels = [
 name = "example-web"
 version = "0.0.1"
 source = { virtual = "." }
+default-groups = ["dev", "docs"]
 
 [package.dev-dependencies]
 dev = [
