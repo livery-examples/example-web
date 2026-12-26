@@ -8,19 +8,19 @@ import {
   EXT_REQUIRES,
   GITHUB_ORG,
   ORG_CONFIGS,
-  PRESETS_LIST,
+  PACKAGE_TYPES_LIST,
   REPOS,
 } from "../data/examples";
 
 const title = "examples.livery.sh: Live example repositories";
 const description =
-  "Five small, forge-agnostic example repositories exercising all 35 livery workshop extensions and all 12 package presets across GitHub, GitLab, self-hosted Gitea, and local lodges.";
+  "Five small, forge-agnostic example repositories exercising all 35 livery workshop extensions and all 12 package types across GitHub, GitLab, self-hosted Gitea, and local lodges.";
 const pageData = JSON.stringify({
   org: GITHUB_ORG,
   extRequires: EXT_REQUIRES,
   allExtensions: ALL_EXTENSIONS,
   repos: REPOS,
-  presets: PRESETS_LIST,
+  packageTypes: PACKAGE_TYPES_LIST,
   orgConfigs: ORG_CONFIGS,
 });
 ---
@@ -39,13 +39,13 @@ const pageData = JSON.stringify({
 
         <h1>Live example repositories</h1>
         <p class="hero-sub">
-          Five small, forge-agnostic repositories exercising all <strong>35 workshop extensions</strong> and all <strong>12 package presets</strong>. Each repository keeps the same committed <span class="mono">workshop.toml</span> across GitHub, GitLab, self-hosted Gitea, and local lodges.
+          Five small, forge-agnostic repositories exercising all <strong>35 workshop extensions</strong> and all <strong>12 package types</strong>. Each repository keeps the same committed <span class="mono">workshop.toml</span> across GitHub, GitLab, self-hosted Gitea, and local lodges.
         </p>
 
         <div class="kpi-strip mono" id="kpi-strip">
           <div class="kpi-chip"><strong>5</strong><span class="muted">repositories</span></div>
           <div class="kpi-chip"><strong>35 / 35</strong><span class="muted">extensions</span></div>
-          <div class="kpi-chip"><strong>12 / 12</strong><span class="muted">presets</span></div>
+          <div class="kpi-chip"><strong>12 / 12</strong><span class="muted">package types</span></div>
           <div class="kpi-chip"><strong>30d</strong><span class="muted">cooldown (livery-* exempt)</span></div>
         </div>
       </div>
@@ -59,7 +59,7 @@ const pageData = JSON.stringify({
             <div>
               <div class="sec-kicker">01 &middot; Repositories</div>
               <h2>Browse all five working workspaces</h2>
-              <p>Filter by extension, package preset, or feature. Open any <span class="mono">workshop.toml</span> or spin up a disposable local copy with <span class="mono">fm lodge.create</span>.</p>
+              <p>Filter by extension, package type, or feature. Open any <span class="mono">workshop.toml</span> or spin up a disposable local copy with <span class="mono">fm lodge.create</span>.</p>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
               <a href={`https://github.com/${GITHUB_ORG}`} class="btn-ghost mono">github.com/{GITHUB_ORG} &#8599;</a>
@@ -68,7 +68,7 @@ const pageData = JSON.stringify({
           </div>
 
           <div class="filter-bar">
-            <input id="repo-search" class="search-input mono" type="search" placeholder="Filter by extension, preset, or feature (e.g. nanobind, coverage, queue)..." />
+            <input id="repo-search" class="search-input mono" type="search" placeholder="Filter by extension, package type, or feature (e.g. nanobind, coverage, queue)..." />
             <div class="quick-chips" id="quick-chips"></div>
           </div>
 
@@ -112,12 +112,12 @@ const pageData = JSON.stringify({
           <div class="sec-head">
             <div>
               <div class="sec-kicker">03 &middot; Coverage Matrix</div>
-              <h2>35 / 35 extensions and 12 / 12 package presets</h2>
+              <h2>35 / 35 extensions and 12 / 12 package types</h2>
               <p>Click any row to filter the repository cards above. Implied extensions (such as <span class="mono">conan</span> via <span class="mono">nanobind</span>) are marked explicitly.</p>
             </div>
             <div class="seg-group mono" role="group" aria-label="Matrix view">
               <button type="button" class="seg-btn" data-matrix="extensions" aria-pressed="true">35 Extensions</button>
-              <button type="button" class="seg-btn" data-matrix="presets" aria-pressed="false">12 Presets</button>
+              <button type="button" class="seg-btn" data-matrix="package-types" aria-pressed="false">12 Package types</button>
             </div>
           </div>
 
@@ -206,7 +206,7 @@ const pageData = JSON.stringify({
     <script>
       interface ExamplePackage {
         name: string;
-        preset: string;
+        packageType: string;
         note?: string;
       }
 
@@ -229,7 +229,7 @@ const pageData = JSON.stringify({
         allExt: Set<string>;
       }
 
-      interface PresetInfo {
+      interface PackageTypeInfo {
         id: string;
         desc: string;
         doc: string;
@@ -266,14 +266,14 @@ const pageData = JSON.stringify({
         extRequires: Record<string, string[]>;
         allExtensions: string[];
         repos: ExampleRepoRaw[];
-        presets: PresetInfo[];
+        packageTypes: PackageTypeInfo[];
         orgConfigs: Record<"github" | "gitlab" | "gitea" | "lodge", string>;
       };
 
       const ORG = catalog.org;
       const EXT_REQUIRES = catalog.extRequires;
       const ALL_EXTENSIONS = catalog.allExtensions;
-      const PRESETS_LIST = catalog.presets;
+      const PACKAGE_TYPES_LIST = catalog.packageTypes;
       const ORG_CONFIGS = catalog.orgConfigs;
 
       function expandExtensions(listed: string[]): {
@@ -313,7 +313,7 @@ const pageData = JSON.stringify({
         query: "",
         windowDays: 30,
         forgeFilter: "all" as "all" | ForgeName,
-        matrixTab: "extensions" as "extensions" | "presets",
+        matrixTab: "extensions" as "extensions" | "package-types",
         compareRepo: "example-python",
         orgCfg: "github" as "github" | "gitlab" | "gitea" | "lodge",
         activeRow: null as HistoryRow | null,
@@ -449,7 +449,7 @@ const pageData = JSON.stringify({
         kpi.innerHTML = `
           <div class="kpi-chip"><strong>5</strong><span class="muted">repositories</span></div>
           <div class="kpi-chip"><strong>35 / 35</strong><span class="muted">extensions</span></div>
-          <div class="kpi-chip"><strong>12 / 12</strong><span class="muted">presets</span></div>
+          <div class="kpi-chip"><strong>12 / 12</strong><span class="muted">package types</span></div>
           ${wsChip}
           <div class="kpi-chip"><strong>30d</strong><span class="muted">cooldown (livery-* exempt)</span></div>
         `;
@@ -461,7 +461,7 @@ const pageData = JSON.stringify({
         if (repo.id.toLowerCase().includes(needle)) return true;
         if (repo.description.toLowerCase().includes(needle)) return true;
         if ([...repo.allExt].some((e) => e.toLowerCase().includes(needle))) return true;
-        if (repo.packages.some((p) => p.name.toLowerCase().includes(needle) || p.preset.toLowerCase().includes(needle))) {
+        if (repo.packages.some((p) => p.name.toLowerCase().includes(needle) || p.packageType.toLowerCase().includes(needle))) {
           return true;
         }
         if (repo.highlights.some((h) => h.toLowerCase().includes(needle))) return true;
@@ -553,14 +553,14 @@ const pageData = JSON.stringify({
               </div>
 
               <div>
-                <div class="sub-block-lbl">Packages &amp; presets (${repo.packages.length})</div>
+                <div class="sub-block-lbl">Packages &amp; package types (${repo.packages.length})</div>
                 <div class="pkg-list">
                   ${repo.packages
                     .map(
                       (p) => `
                     <span class="pkg-pill mono">
                       <strong>${esc(p.name)}</strong>
-                      <span class="preset-tag">${esc(p.preset)}${p.note ? " " + esc(p.note) : ""}</span>
+                      <span class="pkg-type-tag">${esc(p.packageType)}${p.note ? " " + esc(p.note) : ""}</span>
                     </span>
                   `,
                     )
@@ -815,19 +815,19 @@ const pageData = JSON.stringify({
             <table>
               <thead>
                 <tr>
-                  <th>Package Preset (12 / 12)</th>
+                  <th>Package type (12 / 12)</th>
                   <th>Description</th>
                   ${REPOS.map((r) => `<th style="text-align:center;">${esc(r.id.replace("example-", ""))}</th>`).join("")}
                 </tr>
               </thead>
               <tbody>
-                ${PRESETS_LIST.map(
+                ${PACKAGE_TYPES_LIST.map(
                   (p) => `
                   <tr class="matrix-row" data-mfilter="${esc(p.id)}">
                     <td class="mono"><strong>${esc(p.id)}</strong></td>
                     <td class="muted">${esc(p.desc)}</td>
                     ${REPOS.map((r) => {
-                      const pkgs = r.packages.filter((pk) => pk.preset === p.id);
+                      const pkgs = r.packages.filter((pk) => pk.packageType === p.id);
                       return pkgs.length
                         ? `<td class="check-cell check-direct">${esc(pkgs.map((pk) => pk.name).join(", "))}</td>`
                         : `<td class="check-cell check-none">&middot;</td>`;
@@ -1122,7 +1122,7 @@ const pageData = JSON.stringify({
       document.querySelectorAll<HTMLButtonElement>("[data-matrix]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const val = btn.dataset.matrix;
-          if (val === "extensions" || val === "presets") {
+          if (val === "extensions" || val === "package-types") {
             state.matrixTab = val;
             document.querySelectorAll<HTMLButtonElement>("[data-matrix]").forEach((b) =>
               b.setAttribute("aria-pressed", String(b === btn)),

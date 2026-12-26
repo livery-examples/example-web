@@ -1,6 +1,6 @@
 export interface ExamplePackage {
   readonly name: string;
-  readonly preset: string;
+  readonly packageType: string;
   readonly note?: string;
 }
 
@@ -17,7 +17,7 @@ export interface ExampleRepo {
   readonly workshopToml: string;
 }
 
-export interface PresetInfo {
+export interface PackageTypeInfo {
   readonly id: string;
   readonly desc: string;
   readonly doc: string;
@@ -83,8 +83,8 @@ export const REPOS: readonly ExampleRepo[] = [
     description:
       "Pure-Python monorepo exercising all 4 Python type checkers, 100% coverage, docs, agents, launchers, and batched merge queue.",
     packages: [
-      { name: "core", preset: "python-library" },
-      { name: "cli", preset: "python-library", note: "+ CLI entry point" },
+      { name: "core", packageType: "python-library" },
+      { name: "cli", packageType: "python-library", note: "+ CLI entry point" },
     ],
     listedExtensions: [
       "agents",
@@ -190,11 +190,11 @@ access = "write"`,
     description:
       "Cross-platform C++ and Python monorepo covering Conan, CMake, clang-format/tidy, nanobind, scikit-build-core, LFS, and speculative queue.",
     packages: [
-      { name: "mathlib", preset: "cpp-package" },
-      { name: "geomlib", preset: "cmake-package" },
-      { name: "cmakelib", preset: "python-cmake-library" },
-      { name: "pymath-nb", preset: "nanobind-module" },
-      { name: "pymath-skbuild", preset: "scikit-build-module" },
+      { name: "mathlib", packageType: "cpp-package" },
+      { name: "geomlib", packageType: "cmake-package" },
+      { name: "cmakelib", packageType: "python-cmake-library" },
+      { name: "pymath-nb", packageType: "nanobind-module" },
+      { name: "pymath-skbuild", packageType: "scikit-build-module" },
     ],
     listedExtensions: [
       "changelog",
@@ -276,12 +276,12 @@ access = "write"`,
     description:
       "Polyglot Rust, C++, and Python monorepo covering rust, rustfmt, clippy, nextest, maturin mixed-ABI wheels, bidirectional Conan FFI, and 100% v3 coverage.",
     packages: [
-      { name: "cpp-codec", preset: "cpp-package" },
-      { name: "core-rs", preset: "rust-library" },
-      { name: "cli-rs", preset: "rust-binary" },
-      { name: "ffi-rs", preset: "rust-c-library" },
-      { name: "cpp-consumer", preset: "cpp-package" },
-      { name: "py-rs", preset: "maturin-module" },
+      { name: "cpp-codec", packageType: "cpp-package" },
+      { name: "core-rs", packageType: "rust-library" },
+      { name: "cli-rs", packageType: "rust-binary" },
+      { name: "ffi-rs", packageType: "rust-c-library" },
+      { name: "cpp-consumer", packageType: "cpp-package" },
+      { name: "py-rs", packageType: "maturin-module" },
     ],
     listedExtensions: [
       "basedpyright",
@@ -395,7 +395,7 @@ access = "write"`,
     short: "web",
     description:
       "Astro static site built on reproducible Node with HTML link checking, Cloudflare deployment to examples.livery.sh, and SSH parity on Gitea.",
-    packages: [{ name: "site", preset: "astro-site" }],
+    packages: [{ name: "site", packageType: "astro-site" }],
     listedExtensions: ["astro", "cloudflare", "queue", "rumdl", "ssh", "typos", "workflow"],
     highlights: [
       "deploys this site",
@@ -473,7 +473,7 @@ access = "write"`,
     short: "extension",
     description:
       "Self-hosted custom workshop extension (acme.spdx.headers) with its own schema, proved --fix check step, and branded CLI app.",
-    packages: [{ name: "spdx-headers", preset: "workshop-extension", note: "+ branded CLI" }],
+    packages: [{ name: "spdx-headers", packageType: "workshop-extension", note: "+ branded CLI" }],
     listedExtensions: [
       "acme.spdx.headers",
       "basedpyright",
@@ -541,7 +541,7 @@ access = "write"`,
   },
 ];
 
-export const PRESETS_LIST: readonly PresetInfo[] = [
+export const PACKAGE_TYPES_LIST: readonly PackageTypeInfo[] = [
   {
     id: "python-library",
     desc: "Pure Python library (and optional CLI entry point)",
