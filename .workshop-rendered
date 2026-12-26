@@ -7,7 +7,7 @@
   "$workshop-config": {
     "forge": "https://github.com",
     "owner": "livery-examples",
-    "sha": "5fc7762a933532ca95249304d145e745ca618ebd"
+    "sha": "f3063f7ca4460d21814806f2e700833c66d3a8ae"
   },
   ".gitattributes": "62aac81af75e87a5b4010c992a841f824fda7895885629d65952687a22555f10",
   ".gitignore": "89e301eefc07463ce876e8beb436a0622541d12cab0699946cbde7826a9e1198",

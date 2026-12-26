@@ -28,6 +28,7 @@ from typing import Any
 REPOS: tuple[str, ...] = (
     "example-python",
     "example-native",
+    "example-rust",
     "example-web",
     "example-extension",
 )

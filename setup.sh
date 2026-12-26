@@ -57,20 +57,32 @@ _declared() {
 # caches across jobs sets them in its own environment, and the temp is
 # only where nothing is set.
 _ci_sync_args=()
+_cache_base=""
 if [ "${1:-}" = github ]; then
     _ci_sync_args+=(--before-venv)
     WORKSHOP_DEFERRED_SYNC=1
     export WORKSHOP_DEFERRED_SYNC
-    if [ -n "${RUNNER_TEMP:-}" ]; then
+    if [ -n "${WORKSHOP_RUNNER_CACHE_DIR:-}" ]; then
+        _cache_base="${WORKSHOP_RUNNER_CACHE_DIR%/}"
+        UV_CACHE_DIR="${UV_CACHE_DIR:-$_cache_base/uv}"
+        FOOTMAN_DATA_DIR="${FOOTMAN_DATA_DIR:-$_cache_base/footman}"
+    elif [ -n "${RUNNER_TEMP:-}" ]; then
         UV_CACHE_DIR="${UV_CACHE_DIR:-$RUNNER_TEMP/uv-cache}"
         FOOTMAN_DATA_DIR="${FOOTMAN_DATA_DIR:-$RUNNER_TEMP/footman}"
-        export UV_CACHE_DIR FOOTMAN_DATA_DIR
     fi
 elif [ "${1:-}" = gitlab ]; then
     _ci_sync_args+=(--before-venv)
     WORKSHOP_DEFERRED_SYNC=1
     export WORKSHOP_DEFERRED_SYNC
     :
+    if [ -n "${WORKSHOP_RUNNER_CACHE_DIR:-}" ]; then
+        _cache_base="${WORKSHOP_RUNNER_CACHE_DIR%/}"
+        UV_CACHE_DIR="${UV_CACHE_DIR:-$_cache_base/uv}"
+        FOOTMAN_DATA_DIR="${FOOTMAN_DATA_DIR:-$_cache_base/footman}"
+    fi
+fi
+if [ -n "$_cache_base" ]     || { [ "${1:-}" = github ] && [ -n "${RUNNER_TEMP:-}" ]; }; then
+    export UV_CACHE_DIR FOOTMAN_DATA_DIR
 fi
 if [ "${WORKSHOP_SYNC_TOOLS+set}" = set ]; then
     if [ "$WORKSHOP_SYNC_TOOLS" = "*" ]; then
@@ -102,6 +114,9 @@ if ! command -v uv >/dev/null 2>&1; then
         echo "setup: could not install uv${_pin:+ $_pin}:" \
             "check network access to astral.sh" >&2
         return 1 2>/dev/null || exit 1
+    fi
+    if [ "${1:-}" = github ] && [ -n "${GITHUB_PATH:-}" ]; then
+        printf '%s\n' "$_uv_dir" >> "$GITHUB_PATH"
     fi
 fi
 # An ARRAY, not a string: CI may invoke this with zsh, which does not

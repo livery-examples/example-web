@@ -14,7 +14,7 @@ import {
 
 const title = "examples.livery.sh: Live example repositories";
 const description =
-  "Four small, forge-agnostic example repositories exercising all 30 livery workshop extensions and all 8 package presets across GitHub, GitLab, self-hosted Gitea, and local lodges.";
+  "Five small, forge-agnostic example repositories exercising all 35 livery workshop extensions and all 12 package presets across GitHub, GitLab, self-hosted Gitea, and local lodges.";
 const pageData = JSON.stringify({
   org: GITHUB_ORG,
   extRequires: EXT_REQUIRES,
@@ -39,13 +39,13 @@ const pageData = JSON.stringify({
 
         <h1>Live example repositories</h1>
         <p class="hero-sub">
-          Four small, forge-agnostic repositories exercising all <strong>30 workshop extensions</strong> and all <strong>8 package presets</strong>. Each repository keeps the same committed <span class="mono">workshop.toml</span> across GitHub, GitLab, self-hosted Gitea, and local lodges.
+          Five small, forge-agnostic repositories exercising all <strong>35 workshop extensions</strong> and all <strong>12 package presets</strong>. Each repository keeps the same committed <span class="mono">workshop.toml</span> across GitHub, GitLab, self-hosted Gitea, and local lodges.
         </p>
 
         <div class="kpi-strip mono" id="kpi-strip">
-          <div class="kpi-chip"><strong>4</strong><span class="muted">repositories</span></div>
-          <div class="kpi-chip"><strong>30 / 30</strong><span class="muted">extensions</span></div>
-          <div class="kpi-chip"><strong>8 / 8</strong><span class="muted">presets</span></div>
+          <div class="kpi-chip"><strong>5</strong><span class="muted">repositories</span></div>
+          <div class="kpi-chip"><strong>35 / 35</strong><span class="muted">extensions</span></div>
+          <div class="kpi-chip"><strong>12 / 12</strong><span class="muted">presets</span></div>
           <div class="kpi-chip"><strong>30d</strong><span class="muted">cooldown (livery-* exempt)</span></div>
         </div>
       </div>
@@ -58,7 +58,7 @@ const pageData = JSON.stringify({
           <div class="sec-head">
             <div>
               <div class="sec-kicker">01 &middot; Repositories</div>
-              <h2>Browse all four working workspaces</h2>
+              <h2>Browse all five working workspaces</h2>
               <p>Filter by extension, package preset, or feature. Open any <span class="mono">workshop.toml</span> or spin up a disposable local copy with <span class="mono">fm lodge.create</span>.</p>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
@@ -112,12 +112,12 @@ const pageData = JSON.stringify({
           <div class="sec-head">
             <div>
               <div class="sec-kicker">03 &middot; Coverage Matrix</div>
-              <h2>30 / 30 extensions and 8 / 8 package presets</h2>
+              <h2>35 / 35 extensions and 12 / 12 package presets</h2>
               <p>Click any row to filter the repository cards above. Implied extensions (such as <span class="mono">conan</span> via <span class="mono">nanobind</span>) are marked explicitly.</p>
             </div>
             <div class="seg-group mono" role="group" aria-label="Matrix view">
-              <button type="button" class="seg-btn" data-matrix="extensions" aria-pressed="true">30 Extensions</button>
-              <button type="button" class="seg-btn" data-matrix="presets" aria-pressed="false">8 Presets</button>
+              <button type="button" class="seg-btn" data-matrix="extensions" aria-pressed="true">35 Extensions</button>
+              <button type="button" class="seg-btn" data-matrix="presets" aria-pressed="false">12 Presets</button>
             </div>
           </div>
 
@@ -143,6 +143,7 @@ const pageData = JSON.stringify({
                 <select id="compare-repo-select" class="btn-ghost mono" style="padding:0.25rem 0.5rem;">
                   <option value="example-python">example-python</option>
                   <option value="example-native">example-native</option>
+                  <option value="example-rust">example-rust</option>
                   <option value="example-web">example-web</option>
                   <option value="example-extension">example-extension</option>
                 </select>
@@ -446,9 +447,9 @@ const pageData = JSON.stringify({
               : "";
 
         kpi.innerHTML = `
-          <div class="kpi-chip"><strong>4</strong><span class="muted">repositories</span></div>
-          <div class="kpi-chip"><strong>30 / 30</strong><span class="muted">extensions</span></div>
-          <div class="kpi-chip"><strong>8 / 8</strong><span class="muted">presets</span></div>
+          <div class="kpi-chip"><strong>5</strong><span class="muted">repositories</span></div>
+          <div class="kpi-chip"><strong>35 / 35</strong><span class="muted">extensions</span></div>
+          <div class="kpi-chip"><strong>12 / 12</strong><span class="muted">presets</span></div>
           ${wsChip}
           <div class="kpi-chip"><strong>30d</strong><span class="muted">cooldown (livery-* exempt)</span></div>
         `;
@@ -469,6 +470,8 @@ const pageData = JSON.stringify({
 
       function renderQuickChips(): void {
         const chips = [
+          "rust",
+          "maturin",
           "nanobind",
           "scikit-build-core",
           "astro",
@@ -780,7 +783,7 @@ const pageData = JSON.stringify({
             <table>
               <thead>
                 <tr>
-                  <th>Extension (30 / 30)</th>
+                  <th>Extension (35 / 35)</th>
                   ${REPOS.map((r) => `<th style="text-align:center;">${esc(r.id.replace("example-", ""))}</th>`).join("")}
                   <th>Docs</th>
                 </tr>
@@ -812,7 +815,7 @@ const pageData = JSON.stringify({
             <table>
               <thead>
                 <tr>
-                  <th>Package Preset (8 / 8)</th>
+                  <th>Package Preset (12 / 12)</th>
                   <th>Description</th>
                   ${REPOS.map((r) => `<th style="text-align:center;">${esc(r.id.replace("example-", ""))}</th>`).join("")}
                 </tr>
