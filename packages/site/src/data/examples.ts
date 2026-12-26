@@ -26,11 +26,16 @@ export interface PresetInfo {
 export const GITHUB_ORG = "livery-examples";
 
 export const EXT_REQUIRES: Record<string, readonly string[]> = {
+  clippy: ["rust"],
   conan: ["cpp"],
   issues: ["workflow"],
+  maturin: ["python", "rust"],
   mkdocstrings: ["docs"],
-  nanobind: ["python", "cpp", "conan"],
-  "scikit-build-core": ["python", "cpp"],
+  nanobind: ["python", "cpp", "cmake", "conan"],
+  nextest: ["rust"],
+  rust: ["cpp"],
+  rustfmt: ["rust"],
+  "scikit-build-core": ["python", "cpp", "cmake"],
 };
 
 export const ALL_EXTENSIONS: readonly string[] = [
@@ -40,6 +45,7 @@ export const ALL_EXTENSIONS: readonly string[] = [
   "changelog",
   "clang-format",
   "clang-tidy",
+  "clippy",
   "cloudflare",
   "cmake",
   "conan",
@@ -49,9 +55,11 @@ export const ALL_EXTENSIONS: readonly string[] = [
   "issues",
   "launchers",
   "lfs",
+  "maturin",
   "mkdocstrings",
   "mypy",
   "nanobind",
+  "nextest",
   "pages",
   "pyrefly",
   "pytest",
@@ -59,6 +67,8 @@ export const ALL_EXTENSIONS: readonly string[] = [
   "queue",
   "ruff",
   "rumdl",
+  "rust",
+  "rustfmt",
   "scikit-build-core",
   "ssh",
   "ty",
@@ -164,7 +174,6 @@ store = "releases"
 
 [ci]
 runners = ["linux", "macos", "windows"]
-pull-request-runners = ["linux"]
 auto-balance = true
 required-context = "gate"
 main-check = "if-unproved"
@@ -191,7 +200,6 @@ access = "write"`,
       "changelog",
       "clang-format",
       "clang-tidy",
-      "cmake",
       "coverage",
       "docs",
       "lfs",
@@ -221,7 +229,6 @@ extensions = [
     "changelog",
     "clang-format",
     "clang-tidy",
-    "cmake",
     "coverage",
     "docs",
     "lfs",
@@ -254,7 +261,126 @@ store = "releases"
 
 [ci]
 runners = ["linux", "macos", "windows"]
-pull-request-runners = ["linux"]
+required-context = "gate"
+main-check = "if-unproved"
+
+[[ci.tasks]]
+trigger = "maintenance"
+task = "workflow.canary"
+args = ["--armed", "--release", "--keep-releases=5"]
+access = "write"`,
+  },
+  {
+    id: "example-rust",
+    short: "rust",
+    description:
+      "Polyglot Rust, C++, and Python monorepo covering rust, rustfmt, clippy, nextest, maturin mixed-ABI wheels, bidirectional Conan FFI, and 100% v3 coverage.",
+    packages: [
+      { name: "cpp-codec", preset: "cpp-package" },
+      { name: "core-rs", preset: "rust-library" },
+      { name: "cli-rs", preset: "rust-binary" },
+      { name: "ffi-rs", preset: "rust-c-library" },
+      { name: "cpp-consumer", preset: "cpp-package" },
+      { name: "py-rs", preset: "maturin-module" },
+    ],
+    listedExtensions: [
+      "basedpyright",
+      "changelog",
+      "clang-format",
+      "clang-tidy",
+      "clippy",
+      "cmake",
+      "conan",
+      "coverage",
+      "maturin",
+      "mkdocstrings",
+      "mypy",
+      "nextest",
+      "pages",
+      "pyrefly",
+      "pytest",
+      "queue",
+      "ruff",
+      "rumdl",
+      "rustfmt",
+      "ssh",
+      "ty",
+      "typos",
+      "workflow",
+    ],
+    highlights: [
+      "Rust <-> C++ Conan FFI",
+      "maturin mixed-ABI wheels",
+      "100% Python+Rust+C++ coverage",
+      "Cargo + Conan + PyPI release",
+      "themed rustdoc",
+    ],
+    liveUrl: null,
+    liveLabel: null,
+    workshopToml: `[workspace]
+name = "example-rust"
+description = "Polyglot Rust, C++, and Python monorepo exercising rust, rustfmt, clippy, nextest, maturin, conan, cmake, coverage, and docs."
+namespace = "example"
+authors = [{ name = "Willem Kokke", email = "mail@willem.net" }]
+copyright-year = "2026"
+extensions = [
+    "basedpyright",
+    "changelog",
+    "clang-format",
+    "clang-tidy",
+    "cmake",
+    "coverage",
+    "conan",
+    "mkdocstrings",
+    "mypy",
+    "pages",
+    "pyrefly",
+    "pytest",
+    "queue",
+    "ruff",
+    "rumdl",
+    "clippy",
+    "maturin",
+    "nextest",
+    "rustfmt",
+    "ssh",
+    "ty",
+    "typos",
+    "workflow",
+]
+
+[forge]
+kind = "github"
+
+[owners]
+users = ["willemkokke"]
+
+[dependencies]
+exclude-newer = "30d"
+exclude-newer-allow = ["livery-*"]
+
+[toolroom]
+index = "https://tools.livery.sh/"
+
+[coverage]
+floor = 100
+
+[queue]
+mode = "speculative"
+
+[[registries.python]]
+store = "releases"
+
+[[registries.cargo]]
+store = "releases"
+
+[[destinations.site]]
+name = "docs"
+path = "site"
+provider = "ssh"
+
+[ci]
+runners = ["linux", "macos", "windows"]
 required-context = "gate"
 main-check = "if-unproved"
 
@@ -404,7 +530,6 @@ store = "releases"
 
 [ci]
 runners = ["linux", "macos", "windows"]
-pull-request-runners = ["linux"]
 required-context = "gate"
 main-check = "if-unproved"
 
@@ -446,6 +571,26 @@ export const PRESETS_LIST: readonly PresetInfo[] = [
     id: "scikit-build-module",
     desc: "Conan-free native Python wheel via scikit-build-core + CMake",
     doc: "https://docs.livery.sh/packages/extensions/scikit-build-core/",
+  },
+  {
+    id: "rust-library",
+    desc: "Pure Rust Cargo library crate (and optional Conan consumer)",
+    doc: "https://docs.livery.sh/packages/extensions/rust/",
+  },
+  {
+    id: "rust-binary",
+    desc: "Rust CLI executable crate built and tested with Cargo + nextest",
+    doc: "https://docs.livery.sh/packages/extensions/rust/",
+  },
+  {
+    id: "rust-c-library",
+    desc: "C-ABI Rust crate (cbindgen + staticlib/cdylib) packaged with Conan",
+    doc: "https://docs.livery.sh/packages/extensions/rust/",
+  },
+  {
+    id: "maturin-module",
+    desc: "Rust Python bindings via PyO3 + maturin mixed-ABI wheels + stubtest",
+    doc: "https://docs.livery.sh/packages/extensions/maturin/",
   },
   {
     id: "astro-site",
