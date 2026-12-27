@@ -618,6 +618,10 @@ linux = "ubuntu-latest"
 macos = "macos-latest"
 windows = "windows-latest"
 
+[defaults.ci]
+audit-every = "off"
+maintenance-every = "1d"
+
 [defaults.dependencies]
 exclude-newer = "30d"
 exclude-newer-allow = ["livery-*"]
@@ -635,6 +639,8 @@ owner = "livery-examples"
 [enforced.ci]
 host = "gitlab-ci"
 runners = ["linux"]
+audit-every = "off"
+maintenance-every = "1w"
 
 [enforced.registries]
 source = "forge"
@@ -656,6 +662,10 @@ host = "gitea-actions"
 linux = "ubuntu-latest"
 macos = "macos-latest"
 windows = "windows-latest"
+
+[defaults.ci]
+audit-every = "off"
+maintenance-every = "1d"
 
 [enforced.registries]
 source = "forge"

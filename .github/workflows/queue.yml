@@ -171,7 +171,7 @@ jobs:
         if: env.WORKSHOP_RUNNER_CACHE_DIR == '' && steps.precheck.outputs.active == 'true'
         with:
           path: ${{ runner.temp }}/uv-cache
-          key: uv-${{ runner.os }}-${{ runner.arch }}-60fce971ade409db
+          key: uv-${{ runner.os }}-${{ runner.arch }}-44a8f1c629e07457
           restore-keys: uv-${{ runner.os }}-${{ runner.arch }}-
       - name: Queue
         if: steps.precheck.outputs.active == 'true'
