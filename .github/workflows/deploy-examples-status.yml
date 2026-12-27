@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      FORGE_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,7 +80,7 @@ jobs:
         if: env.WORKSHOP_RUNNER_CACHE_DIR == ''
         with:
           path: ${{ runner.temp }}/uv-cache
-          key: uv-${{ runner.os }}-${{ runner.arch }}-60fce971ade409db
+          key: uv-${{ runner.os }}-${{ runner.arch }}-44a8f1c629e07457
           restore-keys: uv-${{ runner.os }}-${{ runner.arch }}-
       - name: "Cache toolroom"
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -180,7 +182,7 @@ jobs:
         if: env.WORKSHOP_RUNNER_CACHE_DIR == ''
         with:
           path: ${{ runner.temp }}/uv-cache
-          key: uv-${{ runner.os }}-${{ runner.arch }}-60fce971ade409db
+          key: uv-${{ runner.os }}-${{ runner.arch }}-44a8f1c629e07457
           restore-keys: uv-${{ runner.os }}-${{ runner.arch }}-
       - name: "Publish examples-status"
         shell: bash

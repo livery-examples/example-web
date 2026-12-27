@@ -285,6 +285,35 @@ def _resolve_forge_settings(root: Path) -> tuple[str, str, str, str]:
     return kind, owner, url, token
 
 
+def _is_auth_or_rate_error(exc: BaseException) -> bool:
+    status = getattr(exc, "status", None)
+    return status in (401, 403, 429)
+
+
+def _open_update_pr_info(repo: Any, kind: str) -> dict[str, Any] | None:
+    """Return status metadata for an open ``workflow/update/dependencies`` PR."""
+    try:
+        pr = repo.pr.find_by_head("workflow/update/dependencies")
+    except Exception as exc:
+        if _is_auth_or_rate_error(exc):
+            raise
+        return None
+    if pr is None or pr.state != "open":
+        return None
+    body = pr.body or ""
+    blocked = "Gate-Status: failed" in body or "## Gate Failures" in body
+    public_url: str | None = (
+        pr.url
+        if kind in ("github", "gitlab") and str(pr.url).startswith("https://")
+        else None
+    )
+    return {
+        "number": pr.number,
+        "status": "blocked" if blocked else "in_progress",
+        "url": public_url,
+    }
+
+
 def collect_forge_rows(root: Path) -> tuple[str, list[dict[str, Any]]]:
     """Collect decisive status rows for the current forge alone."""
     from livery.forge import GiteaForge, GithubForge, GitlabForge
@@ -308,47 +337,29 @@ def collect_forge_rows(root: Path) -> tuple[str, list[dict[str, Any]]]:
         if repo_name not in SITE_ONLY_REPOS:
             try:
                 rel_runs = repo.checks.runs(workflow="release.yml", limit=15)
-            except Exception:
+            except Exception as exc:
+                if _is_auth_or_rate_error(exc):
+                    raise
                 rel_runs = ()
             release_run = _pick_decisive_run(
                 rel_runs, want_workflow="release.yml", require_main=False
             )
         try:
             ci_runs = repo.checks.runs(workflow="ci.yml", limit=25)
-        except Exception:
+        except Exception as exc:
+            if _is_auth_or_rate_error(exc):
+                raise
             ci_runs = ()
         ci_run = _pick_decisive_run(
             ci_runs, want_workflow="ci.yml", require_main=True
         )
         if kind == "gitlab" and repo_name not in SITE_ONLY_REPOS:
             release_run = _pick_gitlab_push_release_run(repo, ci_runs, release_run)
-        scheduled_run = None
-        for sched_wf in ("maintenance.yml", "scheduled.yml"):
-            try:
-                sched_runs = repo.checks.runs(workflow=sched_wf, limit=15)
-            except Exception:
-                sched_runs = ()
-            candidate = _pick_scheduled_run(sched_runs, workflow_name=sched_wf)
-            if candidate is not None and (
-                scheduled_run is None or _run_ts(candidate) > _run_ts(scheduled_run)
-            ):
-                scheduled_run = candidate
-
-        if release_run is None and ci_run is None and scheduled_run is None:
+        if release_run is None and ci_run is None:
             continue
 
-        ci_ts = _run_ts(ci_run) if ci_run is not None else ""
-        scheduled_failed_newer = (
-            scheduled_run is not None
-            and scheduled_run.conclusion == "failure"
-            and _run_ts(scheduled_run) > ci_ts
-        )
-        ci_ok = (
-            not scheduled_failed_newer
-            and (
-                (ci_run is not None and ci_run.conclusion == "success")
-                or (ci_run is None and release_run is not None)
-            )
+        ci_ok = (ci_run is not None and ci_run.conclusion == "success") or (
+            ci_run is None and release_run is not None
         )
         ci_verdict = "pass" if ci_ok else "fail"
         if release_run is not None:
@@ -356,20 +367,13 @@ def collect_forge_rows(root: Path) -> tuple[str, list[dict[str, Any]]]:
         else:
             release_verdict = "skipped"
 
-        if scheduled_failed_newer:
-            primary = scheduled_run
-        elif ci_run is not None and ci_run.conclusion == "failure":
+        if ci_run is not None and ci_run.conclusion == "failure":
             primary = ci_run
         elif release_run is not None and release_run.conclusion == "failure":
             primary = release_run
         else:
             candidates = [r for r in (ci_run, release_run) if r is not None]
-            primary = (
-                max(candidates, key=_run_ts)
-                if candidates
-                else scheduled_run
-            )
-        assert primary is not None
+            primary = max(candidates, key=_run_ts)
 
         dur, failed_job = _run_duration_and_failed_job(repo, primary)
         workshop_ver = _read_uv_lock_version(
@@ -389,21 +393,23 @@ def collect_forge_rows(root: Path) -> tuple[str, list[dict[str, Any]]]:
             and primary.url.startswith("https://")
             else None
         )
+        update_pr = _open_update_pr_info(repo, kind)
         ts = _run_ts(primary)
-        rows.append(
-            {
-                "ts": ts,
-                "forge": kind,
-                "repo": repo_name,
-                "workshop": workshop_ver,
-                "ci": ci_verdict,
-                "release": release_verdict,
-                "duration_s": dur,
-                "failed_job": failed_job,
-                "url": public_url,
-                "release_version": rel_tag,
-            }
-        )
+        row: dict[str, Any] = {
+            "ts": ts,
+            "forge": kind,
+            "repo": repo_name,
+            "workshop": workshop_ver,
+            "ci": ci_verdict,
+            "release": release_verdict,
+            "duration_s": dur,
+            "failed_job": failed_job,
+            "url": public_url,
+            "release_version": rel_tag,
+        }
+        if update_pr is not None:
+            row["update_pr"] = update_pr
+        rows.append(row)
     return kind, rows
 
 
@@ -494,6 +500,10 @@ def build_status_bundle(
 ) -> Path:
     """Collect this forge's rows, merge with public shards, and write dist/status."""
     kind, fresh_rows = collect_forge_rows(root)
+    if not fresh_rows:
+        raise RuntimeError(
+            f"status.collect ({kind}): collected 0 rows; refusing to publish empty shard"
+        )
     shards: dict[str, list[dict[str, Any]]] = {}
     for forge in ALL_FORGES:
         existing = _fetch_public_shard(forge, base_url=public_base)

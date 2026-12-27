@@ -237,6 +237,12 @@ const pageData = JSON.stringify({
 
       type ForgeName = "github" | "gitlab" | "gitea";
 
+      interface UpdatePrInfo {
+        number: number;
+        status: "blocked" | "in_progress";
+        url: string | null;
+      }
+
       interface HistoryRow {
         ts: string;
         day: string;
@@ -249,6 +255,7 @@ const pageData = JSON.stringify({
         failed_job: string | null;
         url: string | null;
         release_version?: string | null;
+        update_pr?: UpdatePrInfo | null;
       }
 
       interface LatestSnapshot {
@@ -391,6 +398,20 @@ const pageData = JSON.stringify({
         if (!repo || !forge || !ts) return null;
         const normStatus = (v: unknown): HistoryRow["ci"] =>
           v === "pass" || v === "fail" || v === "running" || v === "skipped" ? v : "skipped";
+        let updatePr: UpdatePrInfo | null = null;
+        if (raw.update_pr && typeof raw.update_pr === "object") {
+          const up = raw.update_pr as Record<string, unknown>;
+          if (
+            typeof up.number === "number" &&
+            (up.status === "blocked" || up.status === "in_progress")
+          ) {
+            updatePr = {
+              number: up.number,
+              status: up.status,
+              url: forge === "github" || forge === "gitlab" ? safeExternalUrl(up.url) : null,
+            };
+          }
+        }
         return {
           ts,
           day: ts.slice(0, 10),
@@ -403,6 +424,7 @@ const pageData = JSON.stringify({
           failed_job: typeof raw.failed_job === "string" && raw.failed_job ? raw.failed_job : null,
           url: forge === "github" || forge === "gitlab" ? safeExternalUrl(raw.url) : null,
           release_version: typeof raw.release_version === "string" ? raw.release_version : null,
+          update_pr: updatePr,
         };
       }
 
@@ -531,6 +553,16 @@ const pageData = JSON.stringify({
               : `<span class="forge-badge ${cls}">${inner}</span>`;
           };
 
+          const updateBadgeHtml = (label: string, row: HistoryRow | null, showLink: boolean): string => {
+            const up = row?.update_pr;
+            if (!up) return "";
+            const stateWord = up.status === "blocked" ? "blocked" : "updating";
+            const inner = `<span class="dot warn"></span><span>${label} update #${esc(up.number)}: ${stateWord}</span>`;
+            return showLink && up.url
+              ? `<a href="${esc(up.url)}" class="forge-badge warn">${inner} &#8599;</a>`
+              : `<span class="forge-badge warn">${inner}</span>`;
+          };
+
           const relVer = state.releases[repo.id] || ghRow?.release_version || glRow?.release_version || gtRow?.release_version || "";
           const relTag = relVer ? `<span class="forge-badge">${esc(relVer)}</span>` : "";
           const allSorted = [...repo.allExt].sort((a, b) => a.localeCompare(b));
@@ -547,6 +579,9 @@ const pageData = JSON.stringify({
                     ${badgeHtml("GitHub", ghRow, true)}
                     ${badgeHtml("GitLab", glRow, true)}
                     ${badgeHtml("Gitea", gtRow, false)}
+                    ${updateBadgeHtml("GitHub", ghRow, true)}
+                    ${updateBadgeHtml("GitLab", glRow, true)}
+                    ${updateBadgeHtml("Gitea", gtRow, false)}
                   </div>
                 </div>
                 <p class="repo-desc">${esc(repo.description)}</p>
@@ -672,6 +707,13 @@ const pageData = JSON.stringify({
             <span class="mono ${cur.release === "fail" ? "err" : "muted"}">Release: ${esc(cur.release)}</span>
             <span class="mono muted">${fmtDur(cur.duration_s)}</span>
             ${cur.failed_job ? `<span class="mono err">Failed: ${esc(cur.failed_job)}</span>` : ""}
+            ${
+              cur.update_pr
+                ? cur.update_pr.url
+                  ? `<a href="${esc(cur.update_pr.url)}" class="mono warn">Update PR #${esc(cur.update_pr.number)}: ${cur.update_pr.status === "blocked" ? "blocked" : "updating"} &#8599;</a>`
+                  : `<span class="mono warn">Update PR #${esc(cur.update_pr.number)}: ${cur.update_pr.status === "blocked" ? "blocked" : "updating"}</span>`
+                : ""
+            }
           </div>
           <div>
             ${
@@ -764,6 +806,13 @@ const pageData = JSON.stringify({
                         : r.url
                           ? `<a href="${esc(r.url)}" class="muted">Run &#8599;</a>`
                           : `<span class="muted">redacted</span>`
+                    }
+                    ${
+                      r.update_pr
+                        ? r.update_pr.url
+                          ? ` &middot; <a href="${esc(r.update_pr.url)}" class="warn">PR #${esc(r.update_pr.number)}: ${r.update_pr.status === "blocked" ? "blocked" : "updating"} &#8599;</a>`
+                          : ` &middot; <span class="warn">PR #${esc(r.update_pr.number)}: ${r.update_pr.status === "blocked" ? "blocked" : "updating"}</span>`
+                        : ""
                     }
                   </td>
                 </tr>
