@@ -21,6 +21,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -189,6 +190,32 @@ def _pick_scheduled_run(
     return None
 
 
+def _pick_gitlab_push_release_run(
+    repo: Any,
+    ci_runs: tuple[Any, ...],
+    current_release_run: Any | None,
+) -> Any | None:
+    """Detect GitLab push-triggered release pipelines (which run under workflow 'ci.yml')."""
+    floor_ts = _run_ts(current_release_run) if current_release_run is not None else ""
+    checked = 0
+    for run in ci_runs:
+        if _pick_decisive_run((run,), want_workflow="ci.yml", require_main=True) is None:
+            continue
+        if floor_ts and _run_ts(run) <= floor_ts:
+            break
+        checked += 1
+        if checked > 5:
+            break
+        try:
+            jobs = repo.checks.jobs(run.id)
+        except Exception:
+            continue
+        for job in jobs:
+            if job.name == "publish" and job.conclusion in DECISIVE_CONCLUSIONS:
+                return replace(run, conclusion=job.conclusion)
+    return current_release_run
+
+
 def _run_duration_and_failed_job(
     repo: Any, run: Any
 ) -> tuple[int | None, str | None]:
@@ -248,6 +275,13 @@ def _resolve_forge_settings(root: Path) -> tuple[str, str, str, str]:
         or os.environ.get("GITEA_TOKEN")
         or ""
     )
+    if not token:
+        try:
+            from livery.workshop._tokens import admin_token, forge_token
+
+            token = forge_token(kind, url)[0] or admin_token(kind, url)[0]
+        except Exception:
+            token = ""
     return kind, owner, url, token
 
 
@@ -286,6 +320,8 @@ def collect_forge_rows(root: Path) -> tuple[str, list[dict[str, Any]]]:
         ci_run = _pick_decisive_run(
             ci_runs, want_workflow="ci.yml", require_main=True
         )
+        if kind == "gitlab" and repo_name not in SITE_ONLY_REPOS:
+            release_run = _pick_gitlab_push_release_run(repo, ci_runs, release_run)
         scheduled_run = None
         for sched_wf in ("maintenance.yml", "scheduled.yml"):
             try:
