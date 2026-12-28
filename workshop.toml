@@ -22,8 +22,12 @@ index = "https://tools.livery.sh/"
 [queue]
 mode = "serial"
 
+[tests]
+selection = "on"
+
 [ci]
 runners = ["linux"]
+affected-legs = true
 required-context = "gate"
 main-check = "if-unproved"
 
