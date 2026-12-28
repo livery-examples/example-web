@@ -51,6 +51,12 @@ _FORGE_GENERATED_NAMES: frozenset[str] = frozenset(
     }
 )
 _LOCK_PKG_RE = re.compile(r'\[\[package\]\]\s*\nname\s*=\s*"([^"]+)"')
+_REGION_OPEN_RE = re.compile(
+    r"^\s*(?:#|//)\s*-- workshop: region ([A-Za-z0-9_-]+), .*--\s*$"
+)
+_REGION_CLOSE_RE = re.compile(
+    r"^\s*(?:#|//)\s*-- workshop: end ([A-Za-z0-9_-]+) --\s*$"
+)
 
 
 def default_examples_root(example_web_root: Path) -> Path:
@@ -69,18 +75,9 @@ def checkout_path(examples_root: Path, repo: str, forge: str) -> Path:
 
 
 def _git_ls_files(repo_root: Path) -> tuple[str, ...]:
-    proc = subprocess.run(
-        ["git", "ls-files", "-z"],
-        cwd=repo_root,
-        env=os.environ.copy(),
-        capture_output=True,
-        check=True,
-    )
-    return tuple(
-        item.decode("utf-8", "surrogateescape")
-        for item in proc.stdout.split(b"\0")
-        if item
-    )
+    from livery.git import index_paths
+
+    return tuple(sorted(index_paths(repo_root)))
 
 
 def _rendered_managed_paths(repo_root: Path, tracked: tuple[str, ...]) -> set[str]:
@@ -135,14 +132,95 @@ def authored_files(repo_root: Path) -> dict[str, bytes]:
     return out
 
 
+def extract_user_regions(text: str) -> dict[str, str]:
+    """Extract paired ``-- workshop: region <name>`` blocks from *text*."""
+    found: dict[str, str] = {}
+    open_name = ""
+    body: list[str] = []
+    for line in text.split("\n"):
+        line_no_cr = line.rstrip("\r")
+        opened = _REGION_OPEN_RE.match(line_no_cr)
+        closed = _REGION_CLOSE_RE.match(line_no_cr)
+        if opened and not open_name:
+            open_name, body = opened.group(1), []
+            continue
+        if closed and open_name and closed.group(1) == open_name:
+            found[open_name] = "".join(f"{item}\n" for item in body)
+            open_name = ""
+            continue
+        if open_name:
+            body.append(line_no_cr)
+    return found
+
+
+def replace_user_regions(text: str, regions: dict[str, str]) -> tuple[str, bool]:
+    """Splice matching user-region bodies from *regions* into *text*."""
+    out: list[str] = []
+    open_name = ""
+    body: list[str] = []
+    changed = False
+    for line in text.splitlines(keepends=True):
+        stripped = line.rstrip("\r\n")
+        eol = "\r\n" if line.endswith("\r\n") else "\n"
+        opened = _REGION_OPEN_RE.match(stripped)
+        closed = _REGION_CLOSE_RE.match(stripped)
+        if opened and not open_name:
+            open_name, body = opened.group(1), []
+            out.append(line)
+            continue
+        if closed and open_name and closed.group(1) == open_name:
+            orig_norm = "".join(f"{item.rstrip(chr(13) + chr(10))}\n" for item in body)
+            if open_name in regions and regions[open_name] != orig_norm:
+                replacement = "".join(
+                    f"{item}{eol}" for item in regions[open_name].splitlines()
+                )
+                out.append(replacement)
+                changed = True
+            else:
+                out.extend(body)
+            out.append(line)
+            open_name = ""
+            body = []
+            continue
+        if open_name:
+            body.append(line)
+        else:
+            out.append(line)
+    if open_name:
+        out.extend(body)
+    return "".join(out), changed
+
+
+def managed_user_regions(repo_root: Path) -> dict[str, dict[str, str]]:
+    """Map rendered managed files in *repo_root* to their user-region contents."""
+    tracked = _git_ls_files(repo_root)
+    managed = _rendered_managed_paths(repo_root, tracked)
+    out: dict[str, dict[str, str]] = {}
+    for rel in sorted(managed):
+        if PurePosixPath(rel).name == ".workshop-rendered":
+            continue
+        path = repo_root / rel
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        regs = extract_user_regions(text)
+        if regs:
+            out[rel] = regs
+    return out
+
+
 def compare_repo_parity(
     examples_root: Path,
     repo: str,
     *,
     forges: tuple[str, ...] = FORGES,
 ) -> dict[str, Any]:
-    """Compare authored trees for *repo* across *forges*."""
+    """Compare authored trees and managed user regions for *repo* across *forges*."""
     present: dict[str, dict[str, bytes]] = {}
+    present_regions: dict[str, dict[str, dict[str, str]]] = {}
     missing: list[str] = []
     for forge in forges:
         path = checkout_path(examples_root, repo, forge)
@@ -150,6 +228,7 @@ def compare_repo_parity(
             missing.append(forge)
             continue
         present[forge] = authored_files(path)
+        present_regions[forge] = managed_user_regions(path)
 
     all_paths: set[str] = set()
     for tree in present.values():
@@ -164,6 +243,22 @@ def compare_repo_parity(
         unique = set(digests.values())
         if len(unique) > 1:
             drifting[rel] = sorted(present)
+
+    all_region_files: set[str] = set()
+    for rmap in present_regions.values():
+        all_region_files.update(rmap)
+    for rel in sorted(all_region_files):
+        region_names: set[str] = set()
+        for rmap in present_regions.values():
+            region_names.update(rmap.get(rel, ()))
+        for region_name in sorted(region_names):
+            values = {
+                present_regions.get(forge, {}).get(rel, {}).get(region_name)
+                for forge in present
+            }
+            if len(values) > 1:
+                drifting[f"{rel}#region:{region_name}"] = sorted(present)
+
     return {
         "repo": repo,
         "present": sorted(present),
@@ -235,8 +330,10 @@ def fanout_repo(
     if not (src_root / ".git").exists():
         raise RuntimeError(f"source checkout missing: {src_root}")
     src_tree = authored_files(src_root)
+    src_regions = managed_user_regions(src_root)
     target_forges = targets or tuple(f for f in FORGES if f != from_forge)
     summary: dict[str, list[str]] = {}
+    env = os.environ.copy()
 
     for forge in target_forges:
         if forge == from_forge:
@@ -245,11 +342,24 @@ def fanout_repo(
         if not (dst_root / ".git").exists():
             raise RuntimeError(f"target checkout missing: {dst_root}")
         dst_tree = authored_files(dst_root)
-        changed = sorted(
+        changed_authored = sorted(
             rel
             for rel in set(src_tree) | set(dst_tree)
             if src_tree.get(rel) != dst_tree.get(rel)
         )
+        region_updates: dict[str, str] = {}
+        for rel in sorted(src_regions):
+            dst_file = dst_root / rel
+            if not dst_file.is_file():
+                continue
+            try:
+                dst_text = dst_file.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            updated_text, did_change = replace_user_regions(dst_text, src_regions[rel])
+            if did_change:
+                region_updates[rel] = updated_text
+        changed = changed_authored + [f"{rel}#regions" for rel in sorted(region_updates)]
         summary[forge] = changed
         if not changed:
             print(f"  fanout {repo} -> {forge}: already identical")
@@ -263,6 +373,7 @@ def fanout_repo(
         cur = subprocess.run(
             ["git", "rev-parse", "--abbrev-ref", "HEAD"],
             cwd=dst_root,
+            env=env,
             capture_output=True,
             text=True,
             check=True,
@@ -271,24 +382,32 @@ def fanout_repo(
             subprocess.run(
                 ["git", "checkout", "-B", branch, "main"],
                 cwd=dst_root,
+                env=env,
                 check=True,
             )
-        for rel in changed:
+        for rel in changed_authored:
             target_file = dst_root / rel
             if rel in src_tree:
                 target_file.parent.mkdir(parents=True, exist_ok=True)
                 target_file.write_bytes(src_tree[rel])
             elif target_file.exists():
                 target_file.unlink()
-        subprocess.run(["fm", f"-C={dst_root}", "sync"], cwd=dst_root, check=True)
-        subprocess.run(["fm", f"-C={dst_root}", "check"], cwd=dst_root, check=True)
+        for rel, updated_text in region_updates.items():
+            (dst_root / rel).write_text(updated_text, encoding="utf-8")
+        subprocess.run(
+            ["fm", f"-C={dst_root}", "sync"], cwd=dst_root, env=env, check=True
+        )
+        subprocess.run(
+            ["fm", f"-C={dst_root}", "check"], cwd=dst_root, env=env, check=True
+        )
         print(f"  fanout {repo} -> {forge}: synced and checked {len(changed)} file(s)")
         if submit:
             msg = title or f"chore: sync {repo} authored tree from {from_forge}"
-            subprocess.run(["git", "add", "-A"], cwd=dst_root, check=True)
+            subprocess.run(["git", "add", "-A"], cwd=dst_root, env=env, check=True)
             subprocess.run(
                 ["git", "commit", "-S", "-m", msg],
                 cwd=dst_root,
+                env=env,
                 check=True,
             )
             cmd = ["fm", f"-C={dst_root}", "submit"]
@@ -298,7 +417,7 @@ def fanout_repo(
                 cmd.append(f"--title={title}")
             if body:
                 cmd.append(f"--body={body}")
-            subprocess.run(cmd, cwd=dst_root, check=True)
+            subprocess.run(cmd, cwd=dst_root, env=env, check=True)
     return summary
 
 

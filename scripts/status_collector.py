@@ -301,7 +301,31 @@ def _open_update_pr_info(repo: Any, kind: str) -> dict[str, Any] | None:
     if pr is None or pr.state != "open":
         return None
     body = pr.body or ""
-    blocked = "Gate-Status: failed" in body or "## Gate Failures" in body
+    labels = {str(lbl).lower() for lbl in (getattr(pr, "labels", ()) or ())}
+    blocked = (
+        "Gate-Status: failed" in body
+        or "## Gate Failures" in body
+        or getattr(pr, "mergeable", None) is False
+        or "ci:failed" in labels
+    )
+    if not blocked:
+        try:
+            hold = str(repo.pr.merge_hold(pr.number) or "").lower()
+            if hold in ("dirty", "conflict", "cannot_be_merged") or "conflict" in hold:
+                blocked = True
+        except Exception as exc:
+            if _is_auth_or_rate_error(exc):
+                raise
+    if not blocked:
+        head_sha = getattr(pr, "head_sha", "") or ""
+        if head_sha:
+            try:
+                cs = repo.checks.status(head_sha)
+                if getattr(cs, "state", None) == "failure":
+                    blocked = True
+            except Exception as exc:
+                if _is_auth_or_rate_error(exc):
+                    raise
     public_url: str | None = (
         pr.url
         if kind in ("github", "gitlab") and str(pr.url).startswith("https://")
