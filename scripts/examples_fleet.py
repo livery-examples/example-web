@@ -51,6 +51,9 @@ _FORGE_GENERATED_NAMES: frozenset[str] = frozenset(
     }
 )
 _LOCK_PKG_RE = re.compile(r'\[\[package\]\]\s*\nname\s*=\s*"([^"]+)"')
+_WORKSHOP_VER_RE = re.compile(
+    r'\[\[package\]\]\s*\nname\s*=\s*"livery-workshop"\s*\nversion\s*=\s*"([^"]+)"'
+)
 _REGION_OPEN_RE = re.compile(
     r"^\s*(?:#|//)\s*-- workshop: region ([A-Za-z0-9_-]+), .*--\s*$"
 )
@@ -312,6 +315,17 @@ _COMPOSE_SCRIPT = (
 )
 
 
+def _locked_workshop_version(repo_root: Path) -> tuple[int, ...]:
+    """Return the parsed numeric ``livery-workshop`` version locked in *repo_root*."""
+    lock_path = repo_root / "uv.lock"
+    if not lock_path.is_file():
+        return ()
+    match = _WORKSHOP_VER_RE.search(lock_path.read_text(encoding="utf-8"))
+    if not match:
+        return ()
+    return tuple(int(part) for part in re.findall(r"\d+", match.group(1)))
+
+
 def fanout_repo(
     examples_root: Path,
     repo: str,
@@ -331,9 +345,10 @@ def fanout_repo(
         raise RuntimeError(f"source checkout missing: {src_root}")
     src_tree = authored_files(src_root)
     src_regions = managed_user_regions(src_root)
+    src_ws_ver = _locked_workshop_version(src_root)
     target_forges = targets or tuple(f for f in FORGES if f != from_forge)
     summary: dict[str, list[str]] = {}
-    env = os.environ.copy()
+    env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
 
     for forge in target_forges:
         if forge == from_forge:
@@ -359,7 +374,12 @@ def fanout_repo(
             updated_text, did_change = replace_user_regions(dst_text, src_regions[rel])
             if did_change:
                 region_updates[rel] = updated_text
+        needs_lock_upgrade = bool(src_ws_ver) and src_ws_ver > _locked_workshop_version(
+            dst_root
+        )
         changed = changed_authored + [f"{rel}#regions" for rel in sorted(region_updates)]
+        if needs_lock_upgrade:
+            changed.append("uv.lock#upgrade")
         summary[forge] = changed
         if not changed:
             print(f"  fanout {repo} -> {forge}: already identical")
@@ -394,6 +414,13 @@ def fanout_repo(
                 target_file.unlink()
         for rel, updated_text in region_updates.items():
             (dst_root / rel).write_text(updated_text, encoding="utf-8")
+        if needs_lock_upgrade:
+            subprocess.run(
+                ["fm", f"-C={dst_root}", "lock", "--upgrade"],
+                cwd=dst_root,
+                env=env,
+                check=True,
+            )
         subprocess.run(
             ["fm", f"-C={dst_root}", "sync"], cwd=dst_root, env=env, check=True
         )
