@@ -65,7 +65,7 @@ def examples_parity(
         fail(f"authored-tree parity drift in: {', '.join(failed)}")
 
 
-@examples.task(name="fanout")
+@examples.task(name="fanout", rehearse=True)
 def examples_fanout(
     repo: str,
     from_forge: Annotated[str, doc("source forge checkout (default: github)")] = "github",
