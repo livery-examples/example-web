@@ -37,8 +37,8 @@ exclude-newer = "30d"
 "livery-lodge" = false
 "livery-strongroom" = false
 "livery-toolroom" = false
-"livery-toolroom-env" = false
 "livery-toolroom-registry" = false
+"livery-tools" = false
 "livery-workshop" = false
 
 [tool.uv.workspace]
@@ -62,7 +62,7 @@ docs = []
 dev = [
     # Typed tool handles tasks.py runs through.
     "livery-footman>=0.52.2",
-    "livery-toolroom>=0.6.2",
+    "livery-tools>=0.1.0",
     # The workspace members, so root tests import them; an entry may
     # carry extras the dev loop needs.
     # Every contract extension that is not already a member above, so a

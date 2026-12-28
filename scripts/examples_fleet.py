@@ -372,7 +372,14 @@ def prove_wheels_against_examples(
                     results.append({"repo": repo, "upgraded": [], "ok": True})
                     print(f"  prove {repo}: no matching livery wheels in uv.lock")
                     continue
-                lock_cmd = ["uv", "lock", "--upgrade", *find_links_args]
+                lock_cmd = [
+                    "uv",
+                    "lock",
+                    "--upgrade",
+                    "--exclude-newer-package",
+                    "livery-tools=false",
+                    *find_links_args,
+                ]
                 sync_cmd = ["uv", "sync", *find_links_args]
                 clean_env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
                 proof_env = {**clean_env, "UV_NO_SYNC": "1"}
@@ -408,20 +415,68 @@ def prove_wheels_against_examples(
                 receipt = wt / ".venv" / ".workshop-sync-receipt"
                 if receipt.parent.is_dir():
                     receipt.write_bytes((wt / "uv.lock").read_bytes())
-                for step_name, cmd in (
-                    (
-                        "compose (deliver+write_lock+apply_project)",
-                        ["uv", "run", "--no-sync", "python", "-c", _COMPOSE_SCRIPT],
-                    ),
-                    (
-                        "fm drift.check",
-                        ["uv", "run", "--no-sync", "fm", "drift.check"],
-                    ),
-                ):
+                pyproject_path = wt / "pyproject.toml"
+                pyproject_before = (
+                    pyproject_path.read_bytes() if pyproject_path.is_file() else None
+                )
+                relock_cmd = ["uv", "lock", *find_links_args]
+                compose_cmd = ["uv", "run", "--no-sync", "python", "-c", _COMPOSE_SCRIPT]
+                steps: list[tuple[str, list[str], dict[str, str]]] = [
+                    ("compose (deliver+write_lock+apply_project)", compose_cmd, proof_env),
+                ]
+                for step_name, cmd, step_env in steps:
                     proc = subprocess.run(
                         cmd,
                         cwd=wt,
-                        env=proof_env,
+                        env=step_env,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    if proc.returncode != 0:
+                        tail = f"{proc.stdout[-2000:]}{proc.stderr[-2000:]}".strip()
+                        print(
+                            f"  prove FAIL {repo} ({step_name}): exit {proc.returncode}"
+                        )
+                        failed = {
+                            "repo": repo,
+                            "upgraded": to_upgrade,
+                            "ok": False,
+                            "failed_step": step_name,
+                            "detail": tail,
+                        }
+                        break
+                if failed is not None:
+                    results.append(failed)
+                    continue
+                pyproject_after = (
+                    pyproject_path.read_bytes() if pyproject_path.is_file() else None
+                )
+                followup: list[tuple[str, list[str], dict[str, str]]] = []
+                if pyproject_after != pyproject_before:
+                    followup.extend(
+                        [
+                            ("uv lock (post-compose)", relock_cmd, clean_env),
+                            ("uv sync (post-compose)", sync_cmd, clean_env),
+                            (
+                                "re-compose (post-compose)",
+                                compose_cmd,
+                                proof_env,
+                            ),
+                        ]
+                    )
+                followup.append(
+                    (
+                        "fm drift.check",
+                        ["uv", "run", "--no-sync", "fm", "drift.check"],
+                        proof_env,
+                    )
+                )
+                for step_name, cmd, step_env in followup:
+                    proc = subprocess.run(
+                        cmd,
+                        cwd=wt,
+                        env=step_env,
                         capture_output=True,
                         text=True,
                         check=False,
@@ -441,6 +496,8 @@ def prove_wheels_against_examples(
                             }
                         )
                         break
+                    if step_name == "uv sync (post-compose)" and receipt.parent.is_dir():
+                        receipt.write_bytes((wt / "uv.lock").read_bytes())
                 else:
                     print(
                         f"  prove ok   {repo}: upgraded {', '.join(to_upgrade)}"
