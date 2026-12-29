@@ -80,7 +80,7 @@ jobs:
         if: env.WORKSHOP_RUNNER_CACHE_DIR == ''
         with:
           path: ${{ runner.temp }}/uv-cache
-          key: uv-${{ runner.os }}-${{ runner.arch }}-3ab34251a53f310b
+          key: uv-${{ runner.os }}-${{ runner.arch }}-310dea7d366dfe7a
           restore-keys: uv-${{ runner.os }}-${{ runner.arch }}-
       - name: "Cache toolroom"
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -182,7 +182,7 @@ jobs:
         if: env.WORKSHOP_RUNNER_CACHE_DIR == ''
         with:
           path: ${{ runner.temp }}/uv-cache
-          key: uv-${{ runner.os }}-${{ runner.arch }}-3ab34251a53f310b
+          key: uv-${{ runner.os }}-${{ runner.arch }}-310dea7d366dfe7a
           restore-keys: uv-${{ runner.os }}-${{ runner.arch }}-
       - name: "Publish examples-status"
         shell: bash
