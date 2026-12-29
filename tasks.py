@@ -101,6 +101,9 @@ def examples_prove_wheels(
     ] = "/Users/willem/Documents/Repositories/livery",
     repos: Annotated[str, doc("comma-separated repo names (default: all 5)")] = "",
     forge: Annotated[str, doc("which forge checkout to branch temp worktrees from")] = "github",
+    check: Annotated[
+        bool, doc("run ci.plan and narrowed-PATH scope=nothing per-package proof")
+    ] = True,
 ) -> None:
     """Prove locally built livery wheels against detached worktrees of the examples."""
     root, examples_fleet = _import_fleet()
@@ -111,7 +114,11 @@ def examples_prove_wheels(
         else examples_fleet.REPOS
     )
     results = examples_fleet.prove_wheels_against_examples(
-        fleet_root, Path(livery_root).resolve(), repos=selected, forge=forge
+        fleet_root,
+        Path(livery_root).resolve(),
+        repos=selected,
+        forge=forge,
+        check=check,
     )
     failed = [item for item in results if not item["ok"]]
     if failed:

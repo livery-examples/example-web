@@ -12,7 +12,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -303,16 +305,149 @@ def check_fleet_parity(
 
 
 _COMPOSE_SCRIPT = (
+    "import os\n"
     "from pathlib import Path\n"
     "import livery.workshop._mount  # noqa: F401\n"
     "from livery.workshop import apply_project\n"
+    "from livery.workshop._env_tasks import apply_declared, apply_entry\n"
+    "from livery.workshop._reconcile import record_receipt\n"
+    "from livery.workshop._shipped_files import deliver\n"
+    "from livery.workshop._sync import prepare_installs\n"
+    "from livery.workshop._templates import apply_generated\n"
+    "from livery.workshop._tool_tasks import sync_tools\n"
     "root = Path.cwd()\n"
+    "deliver(root, local_only=False)\n"
     "if (root / 'toolroom.lock').is_file():\n"
     "    from livery.workshop._tools import has_index, lock_is_current, write_lock\n"
     "    if has_index(root) and not lock_is_current(root)[0]:\n"
     "        write_lock(root)\n"
+    "    sync_tools(root, frozen=True, offline=False)\n"
+    "apply_declared(root, os.environ)\n"
+    "apply_entry(root, os.environ)\n"
+    "prepare_installs(root, offline=False, before_venv=False)()\n"
     "apply_project(root)\n"
+    "apply_generated(root)\n"
+    "deliver(root, local_only=True)\n"
+    "record_receipt(root)\n"
 )
+
+_NARROWED_CHILD_SCRIPT = (
+    "import os\n"
+    "import sys\n"
+    "from pathlib import Path\n"
+    "import livery.workshop._mount  # noqa: F401\n"
+    "from livery.workshop import discover_packages, run_phase_over\n"
+    "from livery.workshop._env_tasks import apply_declared, apply_entry\n"
+    "root = Path.cwd()\n"
+    "target = sys.argv[1]\n"
+    "apply_declared(root, os.environ)\n"
+    "apply_entry(root, os.environ)\n"
+    "matches = [pkg for pkg in discover_packages(root) if pkg.path == target]\n"
+    "if not matches:\n"
+    "    raise RuntimeError(f'package not found: {target}')\n"
+    "pkg = matches[0]\n"
+    "for phase in ('build', 'test'):\n"
+    "    print(f'    phase {phase} -> {pkg.path}', flush=True)\n"
+    "    run_phase_over(phase, (pkg,))\n"
+)
+
+_NARROWED_DRIVER_SCRIPT = (
+    "import os\n"
+    "import shutil\n"
+    "import subprocess\n"
+    "import sys\n"
+    "from pathlib import Path\n"
+    "import livery.workshop._mount  # noqa: F401\n"
+    "from livery.workshop import discover_packages\n"
+    "from livery.workshop._ci_generate import leg_tool_subset\n"
+    "from livery.workshop._runners import filter_packages_for_leg\n"
+    "from livery.workshop._scope import MARKER, write_marker\n"
+    "from livery.workshop._sync import materialise_tools\n"
+    "from livery.workshop._tool_tasks import sync_tools\n"
+    "from livery.workshop._tools import emission\n"
+    "root = Path.cwd()\n"
+    "base_path = sys.argv[1]\n"
+    "child_code = sys.argv[2]\n"
+    "full_tool_env = {}\n"
+    "try:\n"
+    "    _, full_tool_env = emission(root)\n"
+    "except Exception:\n"
+    "    full_tool_env = {}\n"
+    "pkgs = filter_packages_for_leg(root, discover_packages(root))\n"
+    "marker_path = root / MARKER\n"
+    "try:\n"
+    "    for pkg in pkgs:\n"
+    "        subset, skip_native = leg_tool_subset(root, (pkg.path,))\n"
+    "        print(\n"
+    "            f'  narrowed proof {pkg.path}: tools={list(subset)}'\n"
+    "            f' skip_native={skip_native}',\n"
+    "            flush=True,\n"
+    "        )\n"
+    "        shutil.rmtree(root / '.toolroom', ignore_errors=True)\n"
+    "        if subset:\n"
+    "            materialise_tools(root, offline=True, names=subset)\n"
+    "        write_marker(root, 'nothing', ())\n"
+    "        try:\n"
+    "            child_env = {k: v for k, v in os.environ.items() if k not in full_tool_env}\n"
+    "            child_env['PATH'] = base_path\n"
+    "            child_env['VIRTUAL_ENV'] = str(root / '.venv')\n"
+    "            child_env['UV_NO_SYNC'] = '1'\n"
+    "            child_env['WORKSHOP_SYNC_TOOLS'] = ','.join(subset)\n"
+    "            child_env['WORKSHOP_SKIP_NATIVE_SYNC'] = '1' if skip_native else '0'\n"
+    "            proc = subprocess.run(\n"
+    "                [sys.executable, '-c', child_code, pkg.path],\n"
+    "                cwd=root,\n"
+    "                env=child_env,\n"
+    "                check=False,\n"
+    "            )\n"
+    "            if proc.returncode != 0:\n"
+    "                sys.exit(proc.returncode)\n"
+    "        finally:\n"
+    "            if marker_path.exists():\n"
+    "                marker_path.unlink()\n"
+    "finally:\n"
+    "    if (root / 'toolroom.lock').is_file():\n"
+    "        sync_tools(root, frozen=True, offline=True)\n"
+)
+
+
+def _scrubbed_base_path(wt: Path) -> str:
+    """Build a minimal PATH excluding Homebrew and /usr/local tool leakage."""
+    venv_dir = wt / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+    entries: list[str] = [str(venv_dir)]
+    uv_bin = shutil.which("uv")
+    if uv_bin:
+        uv_path = Path(uv_bin).resolve()
+        uv_parent = uv_path.parent
+        forbidden = {
+            "/opt/homebrew/bin",
+            "/opt/homebrew/sbin",
+            "/usr/local/bin",
+            "/usr/local/sbin",
+        }
+        if str(uv_parent) in forbidden:
+            shim_dir = wt.parent / "_uv_bin"
+            shim_dir.mkdir(parents=True, exist_ok=True)
+            for name in ("uv", "uvx"):
+                src = uv_parent / name
+                dst = shim_dir / name
+                if src.is_file() and not dst.exists():
+                    dst.symlink_to(src)
+            entries.append(str(shim_dir))
+        else:
+            entries.append(str(uv_parent))
+    if os.name == "nt":
+        sys_root = os.environ.get("SystemRoot", r"C:\Windows")
+        entries.extend(
+            [
+                str(Path(sys_root) / "System32"),
+                sys_root,
+                str(Path(sys_root) / "System32" / "Wbem"),
+            ]
+        )
+    else:
+        entries.extend(["/usr/bin", "/bin", "/usr/sbin", "/sbin"])
+    return os.pathsep.join(entries)
 
 
 def _locked_workshop_version(repo_root: Path) -> tuple[int, ...]:
@@ -474,6 +609,7 @@ def prove_wheels_against_examples(
     *,
     repos: tuple[str, ...] = REPOS,
     forge: str = "github",
+    check: bool = True,
 ) -> list[dict[str, Any]]:
     """Prove candidate ``livery`` wheels against detached worktrees of *repos*."""
     wheel_dirs, available = collect_wheelhouse(livery_root)
@@ -618,6 +754,41 @@ def prove_wheels_against_examples(
                         proof_env,
                     )
                 )
+                if check:
+                    venv_py = (
+                        wt
+                        / ".venv"
+                        / ("Scripts" if os.name == "nt" else "bin")
+                        / ("python.exe" if os.name == "nt" else "python")
+                    )
+                    base_path = _scrubbed_base_path(wt)
+                    followup.extend(
+                        [
+                            (
+                                "fm ci.plan",
+                                [
+                                    "uv",
+                                    "run",
+                                    "--no-sync",
+                                    "fm",
+                                    "ci.plan",
+                                    "--trigger=pull-request",
+                                ],
+                                proof_env,
+                            ),
+                            (
+                                "narrowed scope=nothing proof",
+                                [
+                                    str(venv_py),
+                                    "-c",
+                                    _NARROWED_DRIVER_SCRIPT,
+                                    base_path,
+                                    _NARROWED_CHILD_SCRIPT,
+                                ],
+                                proof_env,
+                            ),
+                        ]
+                    )
                 for step_name, cmd, step_env in followup:
                     proc = subprocess.run(
                         cmd,

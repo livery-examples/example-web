@@ -134,6 +134,24 @@ def _read_uv_lock_version(
     try:
         with urllib.request.urlopen(req, timeout=20) as resp:
             text = resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403) and (
+            "Authorization" in headers or "PRIVATE-TOKEN" in headers
+        ):
+            anon_headers = {
+                k: v
+                for k, v in headers.items()
+                if k not in ("Authorization", "PRIVATE-TOKEN")
+            }
+            try:
+                with urllib.request.urlopen(
+                    urllib.request.Request(url, headers=anon_headers), timeout=20
+                ) as resp:
+                    text = resp.read().decode("utf-8", "replace")
+            except Exception:
+                return ""
+        else:
+            return ""
     except Exception:
         return ""
     return _extract_workshop_version(text)
@@ -253,8 +271,11 @@ def _latest_release_tag(repo: Any) -> str | None:
     return None
 
 
-def _resolve_forge_settings(root: Path) -> tuple[str, str, str, str]:
+def _resolve_forge_settings(root: Path) -> tuple[str, str, str, Any]:
+    from livery.forge import GiteaForge, GithubForge, GitlabForge
+    from livery.workshop import this_forge
     from livery.workshop._contract import load_contract
+    from livery.workshop._tokens import admin_token, forge_token, resolve_role_token
 
     contract = load_contract(root / "workshop.toml")
     forge_cfg = contract.get("forge") or {}
@@ -265,24 +286,28 @@ def _resolve_forge_settings(root: Path) -> tuple[str, str, str, str]:
         if kind == "github":
             url = "https://github.com"
         elif kind == "gitlab":
-            url = os.environ.get("GITLAB_URL", "https://gitlab.com")
-        else:
-            url = os.environ.get("GITEA_URL", "")
+            url = "https://gitlab.com"
+        elif kind == "gitea":
+            url = os.environ.get("GITEA_URL", "").strip()
+    if not url:
+        raise RuntimeError(f"cannot resolve forge URL for forge kind {kind!r}")
     token = (
-        os.environ.get("FORGE_TOKEN")
-        or os.environ.get("GITHUB_TOKEN")
-        or os.environ.get("GITLAB_TOKEN")
-        or os.environ.get("GITEA_TOKEN")
-        or ""
+        resolve_role_token(root, "automation")[0]
+        or forge_token(kind, url)[0]
+        or admin_token(kind, url)[0]
     )
-    if not token:
-        try:
-            from livery.workshop._tokens import admin_token, forge_token
-
-            token = forge_token(kind, url)[0] or admin_token(kind, url)[0]
-        except Exception:
-            token = ""
-    return kind, owner, url, token
+    if token:
+        if kind == "github":
+            forge: Any = GithubForge.connect(url=url, token=token)
+        elif kind == "gitlab":
+            forge = GitlabForge.connect(url=url, token=token)
+        elif kind == "gitea":
+            forge = GiteaForge.connect(url=url, token=token)
+        else:
+            raise RuntimeError(f"unsupported forge kind {kind!r}")
+    else:
+        forge = this_forge(root)
+    return kind, owner, url, forge
 
 
 def _is_auth_or_rate_error(exc: BaseException) -> bool:
@@ -340,19 +365,8 @@ def _open_update_pr_info(repo: Any, kind: str) -> dict[str, Any] | None:
 
 def collect_forge_rows(root: Path) -> tuple[str, list[dict[str, Any]]]:
     """Collect decisive status rows for the current forge alone."""
-    from livery.forge import GiteaForge, GithubForge, GitlabForge
-
-    kind, owner, url, token = _resolve_forge_settings(root)
-    if not url:
-        raise RuntimeError(f"cannot resolve forge URL for forge kind {kind!r}")
-    if kind == "github":
-        forge: Any = GithubForge.connect(token=token)
-    elif kind == "gitlab":
-        forge = GitlabForge.connect(url=url, token=token)
-    elif kind == "gitea":
-        forge = GiteaForge.connect(url=url, token=token)
-    else:
-        raise RuntimeError(f"unsupported forge kind {kind!r}")
+    kind, owner, url, forge = _resolve_forge_settings(root)
+    token = str(getattr(forge, "token", "") or "")
 
     rows: list[dict[str, Any]] = []
     for repo_name in REPOS:
