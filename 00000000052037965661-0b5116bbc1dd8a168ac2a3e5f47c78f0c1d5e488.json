@@ -1,0 +1,1 @@
+{"commit": "0b5116bbc1dd8a168ac2a3e5f47c78f0c1d5e488", "runs": {"52037849665": {"event": "push", "ref": "fix-gitlab-push-release-status", "run": "52037849665"}, "52037965661": {"event": "workflow_run", "ref": "main", "run": "52037965661"}}, "schema": 1, "when": "2026-12-27T01:27:25.682229+00:00"}
