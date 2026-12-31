@@ -15,7 +15,7 @@
   ".taplo.toml": "129efa1700c20cfc49056b3324b0252eae7459c166f0eea089a7d2894787ea59",
   ".vscode/extensions.json": "8c167635e02966d3158a1bef2b482c3d9e7d515142381e3a410ef03e120e56f3",
   ".vscode/settings.json": "af4cb906d5e83f1367dcf31b6ad863625dcf2c0b274d32f41fb61abc3166392c",
-  "pyproject.toml": "f86b2d27aa9b1f8ab4d7efb45a90d0e6d6195d08d277be62028b987313ce370a",
+  "pyproject.toml": "50ecaef148bf00dbb09ee8d1f300d65c29ba1afc29e9bb4e1852513f8237de69",
   "tasks.py": "7e8d6b67ae153fbb7f4cd6d10f3a8dc41fd50573fcd9e7a64ee3cf6d8129df1d",
   "typos.toml": "4d8f90588008de1d2442d180dac406b869986a8c4b5bb9973028550b17bfe7ac"
 }

@@ -23,6 +23,7 @@ default-groups = ["dev", "docs"]
 exclude-newer = "30d"
 
 [tool.uv.exclude-newer-package]
+"livery-cbor" = false
 "livery-ci" = false
 "livery-extensions-astro" = false
 "livery-extensions-cloudflare" = false
@@ -35,6 +36,7 @@ exclude-newer = "30d"
 "livery-forge" = false
 "livery-git" = false
 "livery-lodge" = false
+"livery-os" = false
 "livery-strongroom" = false
 "livery-toolroom" = false
 "livery-toolroom-registry" = false

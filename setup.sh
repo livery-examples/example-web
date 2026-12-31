@@ -99,11 +99,11 @@ fi
 # directory. Once `fm sync --locked` and the emission below run,
 # PATH leads with the tool store's pinned uv, so the project always
 # runs the pinned version.
-_pin="0.13.12"
+_pin="0.13.10"
 if ! command -v uv >/dev/null 2>&1; then
     _uv_dir="${FOOTMAN_DATA_DIR:-$HOME/.local/share/footman}/uv/${_pin:-any}"
     if [ ! -x "$_uv_dir/uv" ]; then
-        curl -LsSf https://astral.sh/uv/0.13.12/install.sh | env UV_UNMANAGED_INSTALL="$_uv_dir" sh >&2
+        curl -LsSf https://astral.sh/uv/0.13.10/install.sh | env UV_UNMANAGED_INSTALL="$_uv_dir" sh >&2
     fi
     PATH="$_uv_dir:$PATH"
     export PATH
